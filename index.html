@@ -456,7 +456,7 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
 
 <aside id="pb" aria-label="Players and their total spent" hidden>
  <h3>Players</h3>
- <p class="pbs">Top Spender</p>
+ <p class="pbs">Top buyers &amp; total spent (paid orders only)</p>
  <ul id="pbl"><li class="none">Loading…</li></ul>
 </aside>
 
@@ -1228,7 +1228,7 @@ function fmtText(){
  const items=cart.map((l,i)=>`${i+1}. ${l.name} - ${money(lineTot(l))}`+l.subs.map(s=>`\n   • ${s.t}${nz(s.a)?' (+'+money(s.a)+')':''}`).join('')).join('\n')||'(none)';
  const staff=S.staff?(S.staff.label||S.staff.name):'-';
  const dline=d?`${MB('Subtotal:')} ${money(sub)}\n${MB(OFFER_NAME+':')} ${MI('Save')} ${money({usd:sub.usd*d,php:sub.php*d})}\n`:'';
- return `:ARMOR: ${MB('Player Name:')}\n${T}${v($('#pn').value)}${T}\n${MB('Username:')}\n${T}${v(window.LYR_ACC.username)}${T}\n${MB('Discord Name:')}\n${T}${v($('#dcn').value)}${T}\n${S.pay&&S.pay.emoji?S.pay.emoji+' ':''}${MB('Payment:')}\n${T}${S.pay?S.pay.name:'-'}${T}\n:ekkolock: ${MB('Staff:')}\n${T}${staff}${T}\n:iirewards: ${MB('Items:')}\n${T}\n${items}\n${T}\n${dline}## ${MB('Total:')} ${usd(fin)} | ${peso(fin)}\n${MB('Theme/Colors:')}\n${T}${v(themeTxt())}${T}\n${MB('References:')}\n${T}${v($('#rf').value)}${T}${refLinks()}\n${MB('Files Provided:')} ${S.files?'Yes (will upload in Discord)':'No'}`;
+ return `:ARMOR: ${MB('Player Name:')}\n${T}${v($('#pn').value)}${T}\n${MB('Discord Name:')}\n${T}${v($('#dcn').value)}${T}\n${S.pay&&S.pay.emoji?S.pay.emoji+' ':''}${MB('Payment:')}\n${T}${S.pay?S.pay.name:'-'}${T}\n:ekkolock: ${MB('Staff:')}\n${T}${staff}${T}\n:iirewards: ${MB('Items:')}\n${T}\n${items}\n${T}\n${dline}## ${MB('Total:')} ${usd(fin)} | ${peso(fin)}\n${MB('Theme/Colors:')}\n${T}${v(themeTxt())}${T}\n${MB('References:')}\n${T}${v($('#rf').value)}${T}${refLinks()}\n${MB('Files Provided:')} ${S.files?'Yes (will upload in Discord)':'No'}`;
 }
 
 /* ---- render the format like Discord shows it ---- */
