@@ -512,6 +512,14 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
 .ord .o.rk.r1{border-color:#e0b34a}.ord .o.rk.r2{border-color:#b7bcc4}.ord .o.rk.r3{border-color:#c9824a}
 .ord .filters input[type=search]{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;min-width:180px}
 .ord .rkt{margin:0 0 10px}
+/* role labels */
+.rl{display:inline-block;margin-left:6px;vertical-align:1px;font:800 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.rl+.rl{margin-left:4px}
+.rl-owner{color:#fff;border:1px solid #f9a8d4;background:linear-gradient(90deg,#9d174d,#f472b6)}
+.rl-staff{color:var(--a1);border:1px solid color-mix(in srgb,var(--a1) 55%,transparent);background:color-mix(in srgb,var(--a1) 16%,transparent)}
+.rl-director{color:#1a1030;border:1px solid rgba(255,255,255,.55);background:linear-gradient(115deg,#ff9ad5,#9ad1ff,#a8ffcf,#fff3a0,#d6a8ff,#ff9ad5);background-size:300% 100%;animation:holo 5s linear infinite}
+.rl-support{color:#19c6d9;border:1px solid rgba(25,198,217,.55);background:rgba(25,198,217,.13)}
+.rl-player{color:var(--muted);border:1px solid var(--line);background:var(--card2)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1177,7 +1185,7 @@ function setView(v){
 }
 function applyRole(role){
  ROLE=role;
- $('#who').textContent=role==='owner'?'Owner access':'Staff access';
+ $('#who').innerHTML=role==='owner'?'<span class="rl rl-owner" style="margin:0">Owner</span> access':'<span class="rl rl-staff" style="margin:0">Staff</span> access';
  if(role!=='owner'){                       // staff: owner-only parts are REMOVED from the page, not just hidden
   const r=$('#ekkoRows'); if(r)r.innerHTML='';
   document.querySelectorAll('.v-own,.o-only,.own-real').forEach(e=>e.remove());
@@ -1197,7 +1205,7 @@ function setPov(on){
  POV=!!on; document.body.classList.toggle('pov-staff',POV);
  const sw=$('#povSw'); if(sw)sw.setAttribute('aria-checked',String(POV));
  const bar=$('#povBar'); if(bar)bar.hidden=!POV;
- $('#who').textContent=POV?'Staff access (preview)':'Owner access';
+ $('#who').innerHTML=POV?'<span class="rl rl-staff" style="margin:0">Staff</span> access (preview)':'<span class="rl rl-owner" style="margin:0">Owner</span> access';
  const keep=PAGE;
  if(POV){ setView('team'); setPage(keep==='dash'?'dash':'team'); }
  else { setView(keep==='team'?'team':'owner'); setPage(keep); }
@@ -1267,11 +1275,25 @@ $('#oRefresh').onclick=loadOrders;['#oFrom','#oTo','#oStat'].forEach(x=>$(x).add
    PLAYERS + RANKINGS — built from the same orders the Order Logs use
    (cancelled orders are never counted). Loaded once, filtered in the browser.
    ===================================================================== */
-let PLY=[],PLY_OK=false,RKM='spent',ACC=[],ACC_ERR='';
+let PLY=[],PLY_OK=false,RKM='spent',ACC=[],ACC_ERR='',SUPROLE=new Map();
+/* role labels: Owner, Staff, Support Director, Support, Player (a person can have more than one, e.g. Staff + Support) */
+function rolesOf(p){
+ const nk=String(p.name||'').trim().toLowerCase(), c=p.acc||ACC.find(a=>[a.username,a.ign,a.discord].some(x=>String(x||'').trim().toLowerCase()===nk))||{}, keys=[c.username,c.ign,p.name].map(x=>String(x||'').trim().toLowerCase()).filter(Boolean), out=[];
+ const lvl=+(c.level!=null?c.level:c.access_level)||0, rl=String(c.role||'').toLowerCase();
+ if(lvl>=60||rl==='owner'||keys.includes('ekko'))out.push('owner');
+ if((lvl>=50&&lvl<60)||rl==='staff'||keys.some(k=>SNAMES.some(n=>n.toLowerCase()===k&&k!=='ekko')))out.push('staff');
+ const sr=keys.map(k=>SUPROLE.get(k)).find(Boolean);
+ if(sr==='director')out.push('director'); else if(sr==='support')out.push('support');
+ if(!out.length)out.push('player');
+ return out;
+}
+const ROLE_LBL={owner:'Owner',staff:'Staff',director:'Support Director',support:'Support',player:'Player'};
+const roleChips=p=>rolesOf(p).map(r=>`<span class="rl rl-${r}">${ROLE_LBL[r]}</span>`).join('');
 async function loadPlayers(force){
  if(PLY_OK&&!force){plyRender();rkRender();return}
  ['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Loading…</p>'});
- const [o,a]=await Promise.all([sb.rpc('list_orders',{p_from:null,p_to:null,p_status:null}),sb.rpc('list_players')]);
+ const [o,a,sr]=await Promise.all([sb.rpc('list_orders',{p_from:null,p_to:null,p_status:null}),sb.rpc('list_players'),sb.rpc('support_admin_list').then(r=>r,()=>({error:1}))]);
+ SUPROLE=new Map(); if(sr&&!sr.error)(sr.data||[]).forEach(m=>{const k=String(m.username||'').trim().toLowerCase(); if(k)SUPROLE.set(k,m.role)});
  if(o.error){['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Could not load players: '+esc(o.error.message)+'</p>'});return}
  PLY=o.data||[]; ACC=a.error?[]:(a.data||[]); ACC_ERR=a.error?a.error.message:'';
  PLY_OK=true;plyRender();rkRender();
@@ -1314,7 +1336,7 @@ function plyRender(){
   const d=document.createElement('div'); d.className='o pl'; const c=p.acc;
   const os=p.orders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
-  d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
+  d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
    <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
    <div class="pls"><div class="pr"><span>${info}</span></div>${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
   list.append(d);
@@ -1332,7 +1354,7 @@ function rkRender(){
   const d=document.createElement('div'); d.className='o rk'+(i<3?' r'+(i+1):'');
   const v=m==='spent'?both(p.spent):m==='orders'?p.orders.length+' order'+(p.orders.length===1?'':'s'):p.items+' item'+(p.items===1?'':'s');
   const sub=m==='spent'?p.orders.length+' order'+(p.orders.length===1?'':'s'):m==='orders'?'$'+p.spent.toFixed(2)+' spent':'$'+p.spent.toFixed(2)+' spent · '+p.orders.length+' order'+(p.orders.length===1?'':'s');
-  d.innerHTML=`<div class="rkn">${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class="rkm"><div class="top"><span>${flag(p.country)}${esc(p.name)}</span><span>${v}</span></div><small>${sub} · last ${fmtDT(p.last)}</small><i class="rkb"><u style="width:${Math.max(3,val(p)/max*100)}%"></u></i></div>`;
+  d.innerHTML=`<div class="rkn">${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class="rkm"><div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${v}</span></div><small>${sub} · last ${fmtDT(p.last)}</small><i class="rkb"><u style="width:${Math.max(3,val(p)/max*100)}%"></u></i></div>`;
   list.append(d);
  });
 }
