@@ -1475,17 +1475,18 @@ $('#rsList').addEventListener('click',async e=>{
 /* Pay link: builds pay.html with the client's name, order number and the exact total, then copies it to send to the client */
 /* ---- Artist's fee (Owner only). Saved in site_config key "artist_fees", keyed "st:<log seq>" / "rs:<reservation id>". The Pay link adds it automatically. ---- */
 const feeKey=(kind,id)=>(kind==='rs'?'rs':'st')+':'+id;
-function feeOf(kind,id){const f=((CFGS&&CFGS.artist_fees)||{})[feeKey(kind,id)]; return {usd:Math.max(0,+(f&&f.usd)||0),note:(f&&f.note)||''}}
+function feeOf(kind,id){const f=(((CFGS&&CFGS.prices)||{}).artist_fees||{})[feeKey(kind,id)]; return {usd:Math.max(0,+(f&&f.usd)||0),note:(f&&f.note)||''}}
 function feeLine(kind,id){if(!isOwner())return ''; const f=feeOf(kind,id); return f.usd>0?`<small>Artist's fee: <b>${U(f.usd)}</b> <small class="php">${PH(f.usd)}</small>${f.note?' · '+esc(f.note):''}</small>`:''}
 function feeBtn(kind,id){if(!isOwner())return ''; const f=feeOf(kind,id); return `<button class="btn" data-fee="${kind}" data-fid="${id}" type="button">${f.usd>0?'Edit artist fee':'+ Artist fee'}</button>`}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-fee]'); if(!b||!isOwner())return;
  const kind=b.dataset.fee,id=b.dataset.fid,cur=feeOf(kind,id),key=feeKey(kind,id);
  const save=async v=>{
-  const all={...((CFGS&&CFGS.artist_fees)||{})}; if(v)all[key]=v; else delete all[key];
-  const {error}=await sb.rpc('set_site_config',{p_key:'artist_fees',p_value:all});
+  const P=JSON.parse(JSON.stringify((CFGS&&CFGS.prices)||{})), all=P.artist_fees||{}; if(v)all[key]=v; else delete all[key];
+  P.artist_fees=all;
+  const {error}=await sb.rpc('set_site_config',{p_key:'prices',p_value:P});
   if(error)return 'Could not save: '+error.message;
-  CFGS.artist_fees=all; renderLogs(); renderRes(); toast(v?'Artist\'s fee saved ✓ It is added to the Pay link':'Artist\'s fee removed ✓',true); return true;
+  CFGS.prices=P; renderLogs(); renderRes(); toast(v?'Artist\'s fee saved ✓ It is added to the Pay link':'Artist\'s fee removed ✓',true); return true;
  };
  modal({title:'Artist\'s fee',sub:(kind==='rs'?'Reservation #':'Order log #')+id+'. Added automatically to the total in the Pay link (pay.html).',
   body:`<div class="fg"><label class="of full">Artist's fee (USD)<input type="number" min="0" step="any" id="afU" value="${cur.usd||''}" placeholder="0.00"></label><label class="of full">Note (optional)<input type="text" id="afN" maxlength="60" value="${esc(cur.note)}" placeholder="e.g. custom artwork"></label></div>`,
