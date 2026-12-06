@@ -362,6 +362,7 @@ main{padding-top:30px}
     <div><h4>Order / Ticket (optional)</h4><input type="text" id="rf" maxlength="60" placeholder="e.g. ticket number" autocomplete="off"></div>
     <div><h4>Amount (USD)</h4><input type="number" id="am" min="1" max="5000" step="0.01" inputmode="decimal" placeholder="0.00"></div>
    </div>
+   <div class="note" id="feeNote" hidden style="text-align:center;margin:0"></div>
    <div class="amt"><div><small>You pay</small><br><b id="tot">$0.00</b></div><div style="text-align:right"><small id="php">₱0</small><br><small id="rt"></small></div></div>
    <div><h4>Pay with</h4><div class="choices" id="pm"></div></div>
    <button class="btn gold" id="go" type="button">Continue to payment</button>
@@ -484,6 +485,9 @@ const q=new URLSearchParams(location.search);
 if(q.get('name'))$('#nm').value=q.get('name').slice(0,40);
 if(q.get('ref'))$('#rf').value=q.get('ref').slice(0,60);
 if(+q.get('amount')>0){$('#am').value=(+q.get('amount')).toFixed(2);$('#am').readOnly=true;lock=true}
+let FEE=0;
+(function(){const f=Math.round((+q.get('fee')||0)*100)/100,t=+q.get('amount')||0;
+ if(f>0&&f<t){FEE=f;const n=$('#feeNote');n.hidden=false;n.innerHTML='Items <b>'+usd(t-f)+'</b> + Artist\'s fee <b>'+usd(f)+'</b> = <b>'+usd(t)+'</b>'}})();
 calc();
 function step(n){['s1','s2','s3'].forEach((id,i)=>$('#'+id).hidden=i!==n-1);[...$('#stp').children].forEach((x,i)=>x.classList.toggle('on',i===n-1));window.scrollTo({top:0,behavior:'smooth'})}
 function shake(el){el.classList.remove('err');void el.offsetWidth;el.classList.add('err')}
@@ -537,7 +541,7 @@ const RS={success:['PAID · CONFIRMED','#1f7a43'],pending:['AWAITING CONFIRMATIO
 function drawReceipt(o){
  const S=2,W=560,P=32,R=[],add=(t,a,b,h)=>R.push({t,a,b,h});
  add('title','LYRIUM AQ',0,48);add('sub','PAYMENT RECEIPT',0,30);add('rule','',0,24);
- [['Receipt no.',o.no],['Date',o.date],['Player / IGN',o.player],['Discord',o.discord],['Order / ticket',o.ref],['Paid via',o.method],['Reference no.',o.txn]].forEach(([k,v])=>{if(v)add('kv',k,v,28)});
+ [['Receipt no.',o.no],['Date',o.date],['Player / IGN',o.player],['Discord',o.discord],['Order / ticket',o.ref],['Artist fee (incl.)',o.fee>0?usd(o.fee):''],['Paid via',o.method],['Reference no.',o.txn]].forEach(([k,v])=>{if(v)add('kv',k,v,28)});
  add('rule','',0,24);add('kv','Amount (USD)',usd(o.usd),28);add('kv','Amount (PHP)',php(o.php),28);add('rule','',0,30);
  add('stamp',...(RS[o.status]||RS.pending),64);add('foot','Keep this receipt. Send it in your Discord ticket if staff ask for it.',0,44);
  const H=P*2+R.reduce((a,r)=>a+r.h,0),c=document.createElement('canvas');c.width=W*S;c.height=H*S;
@@ -566,7 +570,7 @@ $('#paid').onclick=async()=>{
   const {data,error}=await sb.rpc('confirm_payment',{p_id:PID,p_token:TOK,p_txn:tx});
   if(error)throw error; if(data!==true)throw new Error('not confirmed');
   const a=+$('#am').value;
-  REC={no:'LAQ-'+String(PID).padStart(6,'0'),date:fmtDT(new Date()),player:$('#nm').value.trim(),discord:$('#dc').value.trim(),ref:$('#rf').value.trim(),method:M,txn:tx,usd:a,php:Math.round(a*RATE),status:'pending'};
+  REC={no:'LAQ-'+String(PID).padStart(6,'0'),date:fmtDT(new Date()),player:$('#nm').value.trim(),discord:$('#dc').value.trim(),ref:$('#rf').value.trim(),fee:FEE,method:M,txn:tx,usd:a,php:Math.round(a*RATE),status:'pending'};
   $('#sub').textContent='Thank you! Your payment was sent to staff for checking.';
   step(3);await showReceipt();toast('Payment submitted ✓ Your receipt is ready.',true);
   const f=document.createElement('a');   // send the receipt automatically after payment
