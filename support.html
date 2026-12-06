@@ -1284,7 +1284,7 @@ function renderDirPage(){
   const q=(($('#dpQ')||{}).value||'').trim().toLowerCase(),byOn=(a,b)=>(!!b.on_since-!!a.on_since)||String(a.username).localeCompare(b.username);
   const list=TEAM.filter(m=>!q||String(m.username).toLowerCase().includes(q)).sort((a,b)=>(!!DAL[b.user_id]-!!DAL[a.user_id])||byOn(a,b));
   $('#dpList').innerHTML=list.length?list.map(m=>{const d=DAL[m.user_id],sup=m.role!=='director'&&m.role!=='owner';
-    return `<div class="mc${m.on_since?' live':''}"><div class="mh"><span class="av">${avIn(m.username,m)}</span><div class="mid"><b>${esc(m.username)}</b><small>${m.on_since?'On duty':esc(seenTxt(m.username))}${d?' · Under DA':''}</small></div>${m.role==='owner'?'<span class="chip co">Owner</span>':m.role==='director'?'<span class="chip cd">Director</span>':'<span class="chip cs">Support</span>'}${d?'<span class="chip rd">DA</span>':''}${m.on_since?`<span class="tc" data-since="${esc(m.on_since)}">00:00:00</span>`:''}</div><div class="m3"><div><b>${hm(m.day_s)}</b><span>Today</span></div><div><b>${hm(m.week_s)}</b><span>Week</span></div><div><b>${hm(m.month_s)}</b><span>Month</span></div></div>${d?`<div class="rem" style="border-color:var(--bad);color:var(--bad)"><svg class="i"><use href="#i-info"/></svg><span><b>Under DA</b> since ${esc(new Date(d.since).toLocaleString())}${d.reason?' · '+esc(d.reason):''}</span></div>`:''}<div class="ma">${isOwn()&&DC[String(m.username).toLowerCase()]?`<button class="btn" data-dcoff="${esc(m.user_id)}" type="button">Disconnect Discord</button>`:''}${d?(canRestore()?`<button class="btn main" data-dpr="${esc(m.user_id)}" type="button">Restore</button>`:''):(sup?`<button class="btn" data-dpm="${esc(m.user_id)}" type="button">Mark as DA</button>`:'')}</div></div>`}).join(''):'<div class="empty"><b>No members</b><span class="sub">Nothing to show.</span></div>';
+    return `<div class="mc${m.on_since?' live':''}"><div class="mh"><span class="av">${avIn(m.username,m)}</span><div class="mid"><b>${esc(m.username)}</b><small>${m.on_since?'On duty':esc(seenTxt(m.username))}${d?' · Under DA':''}</small></div>${m.role==='owner'?'<span class="chip co">Owner</span>':m.role==='director'?'<span class="chip cd">Director</span>':'<span class="chip cs">Support</span>'}${d?'<span class="chip rd">DA</span>':''}${m.on_since?`<span class="tc" data-since="${esc(m.on_since)}">00:00:00</span>`:''}</div><div class="m3"><div><b>${hm(m.day_s)}</b><span>Today</span></div><div><b>${hm(m.week_s)}</b><span>Week</span></div><div><b>${hm(m.month_s)}</b><span>Month</span></div></div>${d?`<div class="rem" style="border-color:var(--bad);color:var(--bad)"><svg class="i"><use href="#i-info"/></svg><span><b>Under DA</b> since ${esc(new Date(d.since).toLocaleString())}${d.reason?' · '+esc(d.reason):''}</span></div>`:''}<div class="ma">${isOwn()?`<button class="btn" data-dpg="${esc(m.user_id)}" type="button">Manage</button>`:''}${isOwn()&&DC[String(m.username).toLowerCase()]?`<button class="btn" data-dcoff="${esc(m.user_id)}" type="button">Disconnect Discord</button>`:''}${d?(canRestore()?`<button class="btn main" data-dpr="${esc(m.user_id)}" type="button">Restore</button>`:''):(sup?`<button class="btn" data-dpm="${esc(m.user_id)}" type="button">Mark as DA</button>`:'')}</div></div>`}).join(''):'<div class="empty"><b>No members</b><span class="sub">Nothing to show.</span></div>';
 }
 const uidOf=n=>(TEAM.find(x=>String(x.username).toLowerCase()===String(n||'').toLowerCase())||{}).user_id||'';
 document.addEventListener('click',async e=>{
@@ -1296,13 +1296,40 @@ document.addEventListener('click',async e=>{
   toast(nm+'\u2019s Discord disconnected \u2713','ok');await loadDiscord();renderDirPage();
 });
 function paintTot(){if(MYREADY)return;$('#tD').textContent=hm(MYT.day_s);$('#tW').textContent=hm(MYT.week_s);$('#tM').textContent=hm(MYT.month_s)}
+function resetProgress(m){
+  if(!isOwn())return;
+  let per='month';
+  const lbl={day:'today',week:'this week',month:'this month',all:'all time'};
+  modal({title:'Reset '+esc(m.username)+'\u2019s progress',sub:'Deletes their shifts in the range. Time, coins, IODA, Helper Tokens and rankings are all computed from shifts, so they reset together.',save:'Continue',danger:true,
+    body:'<div class="xseg" id="rsSeg" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-p="day">Today</button><button type="button" data-p="week">This week</button><button type="button" data-p="month" class="on">This month</button><button type="button" data-p="all">All time</button></div>',
+    onOpen:o=>{o.el.querySelectorAll('#rsSeg button').forEach(x=>x.onclick=()=>{per=x.dataset.p;o.el.querySelectorAll('#rsSeg button').forEach(y=>y.classList.toggle('on',y===x))})},
+    onSave:async(o,btn)=>{
+      const t=ymdOf(Date.now());
+      const a=per==='day'?t:per==='week'?weekStart(t):per==='month'?monthStart(t):'2020-01-01';
+      let rows;try{rows=await fetchRows(a,t)}catch(e){return e.message||'Could not load shifts.'}
+      const nm=String(m.username).toLowerCase();
+      rows=rows.filter(r=>String(r.ign).toLowerCase()===nm&&ymdOf(r.time_in)>=a&&ymdOf(r.time_in)<=t);
+      if(!rows.length)return 'No shifts found for '+lbl[per]+'.';
+      if(!(await confirmBox('Reset '+m.username+'?',rows.length+' shift'+(rows.length>1?'s':'')+' ('+lbl[per]+') will be deleted permanently, including any running shift. This cannot be undone.','Reset')))return 'Cancelled.';
+      for(let i=0;i<rows.length;i++){
+        btn.textContent='Deleting '+(i+1)+'/'+rows.length+'\u2026';
+        const {error}=await sb.rpc('support_delete',{p_id:rows[i].id});
+        if(error){btn.textContent='Continue';return error.message}
+      }
+      toast(m.username+'\u2019s progress reset \u2713','ok');
+      await load();try{loadHelper()}catch(e){}
+      return true}});
+}
 function manage(uid){
   const m=TEAM.find(x=>x.user_id===uid);if(!m)return;
   const api=modal({title:'Manage '+esc(m.username),sub:'Owner tools',save:null,foot:'<button class="btn" data-x type="button">Close</button>',
     body:`<div style="display:flex;flex-direction:column;gap:12px">
       <div class="lab"><span>Access</span></div>
       <div class="tb" style="grid-template-columns:repeat(3,1fr)"><button class="btn${m.role==='support'?' main':''}" data-role="support" type="button">Support</button><button class="btn${m.role==='director'?' main':''}" data-role="director" type="button">Director</button><button class="btn${m.role==='owner'?' main':''}" data-role="owner" type="button">Owner</button></div>
+      <div class="lab"><span>Progress</span></div>
+      <button class="btn" data-rst type="button" style="justify-content:center">Reset progress (time, coins, IODA, rewards)</button>
       <button class="btn danger" data-del type="button" style="justify-content:center"><svg class="i"><use href="#i-trash"/></svg>Delete account</button></div>`});
+  api.el.querySelector('[data-rst]').onclick=()=>{api.close();resetProgress(m)};
   api.el.querySelectorAll('[data-role]').forEach(b=>b.onclick=async()=>{if(b.dataset.role===m.role)return;const {error}=await sb.rpc('support_admin_set_role',{p_user:uid,p_role:b.dataset.role});if(error)return toast(error.message,'bad');api.close();toast(m.username+' is now '+({owner:'Owner',director:'Support Director'}[b.dataset.role]||'Support')+' ✓','ok');load()});
   api.el.querySelector('[data-del]').onclick=async()=>{api.close();const ok=await confirmBox('Delete '+m.username+'’s account?','Their login, role and password are removed. Their old logs stay until you delete them.');if(!ok)return;const {error}=await sb.rpc('support_admin_delete_account',{p_user:uid});if(error)toast(error.message,'bad');else toast('Account deleted ✓','ok');load()};
 }
@@ -1589,6 +1616,7 @@ $('#supIn').onclick=timeIn;$('#supOut').onclick=timeOut;$('#supRef').onclick=()=
 $('#supCopy').onclick=()=>{if(!$('#supFmt').textContent||$('#supFmt').textContent==='No shift yet.')return toast('No shift to copy yet.','bad');const tx=$('#supFmt').textContent;navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast('Format copied ✓','ok'),()=>toast('Could not copy.','bad')):toast('Could not copy.','bad')};
 $('#dpQ').addEventListener('input',renderDirPage);
 $('#dpList').addEventListener('click',async e=>{
+  const g=e.target.closest('[data-dpg]');if(g){if(isOwn())manage(g.dataset.dpg);return}
   const r=e.target.closest('[data-dpr]');
   if(r){const m=TEAM.find(x=>x.user_id===r.dataset.dpr);if(!m||!(await confirmBox('Restore '+m.username+'?','Clears the DA so '+m.username+' can Time IN / OUT again.','Restore')))return;const {error}=await sb.rpc('support_da_clear',{p_user:m.user_id});if(error)return toast(error.message,'bad');toast(m.username+' restored ✓','ok');load();return}
   const b=e.target.closest('[data-dpm]');if(!b)return;const m=TEAM.find(x=>x.user_id===b.dataset.dpm);if(!m)return;
