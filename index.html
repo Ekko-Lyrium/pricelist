@@ -1308,10 +1308,24 @@ function validate(){
  return true;
 }
 
+/* ---- reminder popup after Copy: also download the PNG receipt ---- */
+function pngReminder(btnSel){
+ if(document.getElementById('pngRem'))return;
+ const o=document.createElement('div');o.id='pngRem';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+ o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)';
+ o.innerHTML='<div style="width:min(100%,400px);background:linear-gradient(#F6E8C0,#E6CF98 70%,#C7A463);border:4px solid #A47D3E;border-radius:14px;padding:20px;box-shadow:0 10px 40px #000a;color:#2a1a08;text-align:center;font-family:inherit"><h3 style="margin:0 0 8px;font-size:20px;color:#8e0a08">Reminder</h3><p style="margin:0 0 16px;line-height:1.45">Copied \u2713 Don\u2019t forget to <b>download your PNG receipt</b> too, and attach it to your Discord ticket.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn" data-dl>Download PNG</button><button type="button" class="btn" data-ok>Got it</button></div></div>';
+ const close=()=>{o.remove();document.removeEventListener('keydown',k)};
+ const k=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',k);
+ o.addEventListener('mousedown',e=>{if(e.target===o)close()});
+ o.querySelector('[data-ok]').onclick=close;
+ o.querySelector('[data-dl]').onclick=()=>{close();const b=$(btnSel);b&&b.click()};
+ document.body.append(o);o.querySelector('[data-dl]').focus();
+}
 $('#copy').onclick=()=>{
  if(!validate())return;
  saveOrder();
- const txt=fmtText(),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),$('#lTik').classList.remove('pulse'),void $('#lTik').offsetWidth,$('#lTik').classList.add('pulse'));
+ const txt=fmtText(),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),pngReminder('#rcpt'),$('#lTik').classList.remove('pulse'),void $('#lTik').offsetWidth,$('#lTik').classList.add('pulse'));
  const fb=()=>{const f=$('#fmt');f.value=txt;f.select();try{document.execCommand('copy');done()}catch(e){toast('Press Ctrl+C to copy the selected text.')}};
  navigator.clipboard?navigator.clipboard.writeText(txt).then(done,fb):fb();
 };
@@ -1711,7 +1725,7 @@ async function rvSave(){
 }
 $('#rvCopy').onclick=()=>{
  if(!rvValid())return; rvSave();
- const txt=rvText(),done=()=>toast('Copied! Now create a ticket on Discord and paste it there.',true),
+ const txt=rvText(),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),pngReminder('#rvPrint')),
  fb=()=>{const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(e){toast('Could not copy. Please select the text and copy it yourself.')}t.remove()};
  navigator.clipboard?navigator.clipboard.writeText(txt).then(done,fb):fb();
 };
