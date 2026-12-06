@@ -340,6 +340,25 @@ body.on-cal #vo,body.on-cal [id^="ak"]{display:none!important}
 </head>
 <body>
 
+<style>
+/* ---------- PLAYERS BOARD (left side of the shop, desktop only) ---------- */
+#pb{position:fixed;left:max(16px,calc((100vw - 1180px)/2 - 290px));top:calc(var(--lyr-nav,64px) + 26px);z-index:4;width:268px;max-height:calc(100vh - var(--lyr-nav,64px) - 190px);display:none;flex-direction:column;border:3px solid transparent;border-radius:14px;padding:12px 12px 10px;color:var(--tx);
+ background:linear-gradient(#1d1d20,#0b0b0d) padding-box,var(--goldg) border-box;box-shadow:0 0 0 2px #000,0 12px 30px rgba(0,0,0,.7),inset 0 0 30px rgba(0,0,0,.7);font-family:Lato,system-ui,sans-serif}
+@media(min-width:1300px){#pb:not([hidden]){display:flex}}
+body.on-cal #pb,body.ovopen #pb{display:none!important}
+#pb h3{margin:0 0 2px;text-align:center;font:700 1.05rem 'Cinzel Decorative',Cinzel,Georgia,serif;letter-spacing:1px;background:linear-gradient(#fff0bd,#f0b640 55%,#a8660f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 #2e1500)}
+#pb .pbs{margin:0 0 8px;text-align:center;font-size:.72rem;color:#9a9aa4}
+#pbl{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+#pbl li{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(#2e2e32,#18181b);min-width:0}
+#pbl li.me{border-color:#efa702;box-shadow:0 0 0 1px #efa70255}
+#pbl .rk{flex:0 0 26px;text-align:center;font:800 .85rem Cinzel,Georgia,serif;color:#e8c15a}
+#pbl .nm2{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+#pbl .nm2 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem;color:#fff}
+#pbl .nm2 small{font-size:.68rem;color:#9a9aa4}
+#pbl .sp{flex:0 0 auto;text-align:right;font:800 .82rem Cinzel,Georgia,serif;color:#ffd96e;line-height:1.15}
+#pbl .sp small{display:block;font:400 .62rem Lato,sans-serif;color:#9a9aa4}
+#pbl .none{padding:10px;text-align:center;font-size:.8rem;color:#9a9aa4;border:1px dashed #4a4a4f;border-radius:8px}
+</style>
 <div id="bg" aria-hidden="true">
  <div id="moon"></div>
  <svg id="castle" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice">
@@ -432,6 +451,12 @@ body.on-cal #vo,body.on-cal [id^="ak"]{display:none!important}
 </main>
 
 <button class="btn" id="vo">View Listed<span id="cnt">0</span></button>
+
+<aside id="pb" aria-label="Players and their total spent" hidden>
+ <h3>Players</h3>
+ <p class="pbs">Top buyers &amp; total spent</p>
+ <ul id="pbl"><li class="none">Loading…</li></ul>
+</aside>
 
 <div id="ak" aria-hidden="true"><div id="akR"><svg viewBox="0 -12 70 156" width="72" height="160" style="overflow:visible">
   <path d="M20 22Q17 2 35 2Q53 2 50 22L55 92Q55 102 46 98L44 52H26L24 98Q15 102 15 92Z" fill="#14141c"/>
@@ -1703,6 +1728,26 @@ $('#rvPrint').onclick=async()=>{
  }catch(e){toast('Could not make the receipt. Please try again.')}
  btn.disabled=false;
 };
+
+/* ---- PLAYERS BOARD: players + total spent (cancelled orders never count). Needs supabase-player-board.sql ---- */
+async function loadBoard(){
+ const box=$('#pb'),list=$('#pbl'); if(!box||!list)return;
+ if(!sb){box.hidden=true;return}
+ try{
+  const {data,error}=await sb.rpc('player_spend_board',{p_limit:15});
+  if(error)throw error;
+  const rows=data||[], me=String((window.LYR_ACC&&(LYR_ACC.ign||LYR_ACC.username))||'').toLowerCase(), me2=String((window.LYR_ACC&&LYR_ACC.username)||'').toLowerCase();
+  const hx=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.hidden=false;
+  list.innerHTML=rows.length?rows.map((r,i)=>{
+   const a={usd:+r.spent_usd||0},n=+r.orders||0,nm=String(r.player_name||'').toLowerCase();
+   return `<li class="${nm&&(nm===me||nm===me2)?'me':''}"><span class="rk">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="nm2"><b title="${hx(r.player_name)}">${hx(r.player_name)}</b><small>${n} purchase${n===1?'':'s'}</small></span><span class="sp">${usd(a)}<small>${peso(a)}</small></span></li>`;
+  }).join(''):'<li class="none">No purchases yet.</li>';
+ }catch(e){console.warn('Players board not loaded:',e);box.hidden=true}
+}
+loadBoard();
+setInterval(()=>{if(!document.hidden)loadBoard()},3*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadBoard()});
 
 /* ---- fresh shop settings from the Staff Panel (checked on load, every 2 min, and when you come back to the tab) ---- */
 async function checkCfg(){
