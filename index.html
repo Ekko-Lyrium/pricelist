@@ -359,6 +359,14 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
 #pbl .nm2 small{font-size:.68rem;color:#9a9aa4}
 #pbl .sp{flex:0 0 auto;text-align:right;font:800 .82rem Cinzel,Georgia,serif;color:#ffd96e;line-height:1.15}
 #pbl .sp small{display:block;font:400 .62rem Lato,sans-serif;color:#9a9aa4}
+#pbl li.cl{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+#pbl li.cl:hover,#pbl li.cl:focus-visible{border-color:#f6e7b0;box-shadow:0 0 0 1px #f6e7b0,0 0 12px rgba(246,210,122,.45);transform:translateY(-1px)}
+#bp .dlg{width:min(100%,400px)}
+#bp h2{margin:0;color:#6E0B10;font-size:1.1rem}
+#bp .bpl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#bp .bpl li{background:#FFF8E1;border:2px solid #8B5A2B;border-radius:8px;padding:7px 10px;font-size:.88rem;color:#3A1F0D}
+#bp .bpl small{display:block;font-size:.72rem;color:#7a5a30}
+#bp .bpn{margin:10px 0 0;text-align:center;font-size:.85rem;color:#3A1F0D}
 #pbl .none{padding:10px;text-align:center;font-size:.8rem;color:#9a9aa4;border:1px dashed #4a4a4f;border-radius:8px}
 </style>
 <div id="bg" aria-hidden="true">
@@ -460,6 +468,12 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
  <ul id="pbl"><li class="none">Loading…</li></ul>
 </aside>
 
+<div class="ov" id="bp" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bpT">
+  <div class="dh"><h2 id="bpT">Purchases</h2><button class="btn" id="bpX" type="button">Close</button></div>
+  <ul class="bpl" id="bpL"></ul>
+ </div>
+</div>
 <div id="ak" aria-hidden="true"><div id="akR"><svg viewBox="0 -12 70 156" width="72" height="160" style="overflow:visible">
   <path d="M20 22Q17 2 35 2Q53 2 50 22L55 92Q55 102 46 98L44 52H26L24 98Q15 102 15 92Z" fill="#14141c"/>
   <rect x="27" y="96" width="6" height="8" fill="#F8DAC2"/><rect x="37" y="96" width="6" height="8" fill="#F8DAC2"/>
@@ -1758,10 +1772,28 @@ async function loadBoard(){
   list.innerHTML=rows.length?rows.map((r,i)=>{
    const a={usd:+r.spent_usd||0},n=+r.orders||0,nm=String(r.player_name||'').toLowerCase();
    const ini=hx((String(r.player_name||'?').trim()[0]||'?').toUpperCase()), au=/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(r.avatar_url||'')?r.avatar_url:'';
-   return `<li class="${nm&&(nm===me||nm===me2)?'me':''}"><span class="rk">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="pav">${ini}${au?`<img src="${hx(au)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:''}</span><span class="nm2"><b title="${hx(r.player_name)}">${hx(r.player_name)}</b><small>${n} purchase${n===1?'':'s'}</small></span><span class="sp">${usd(a)}<small>${peso(a)}</small></span></li>`;
+   return `<li class="cl ${nm&&(nm===me||nm===me2)?'me':''}" tabindex="0" role="button" data-pn="${hx(r.player_name)}" aria-label="See what ${hx(r.player_name)} bought"><span class="rk">${i<3?['🥇','🥈','🥉'][i]:i+1}</span><span class="pav">${ini}${au?`<img src="${hx(au)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">`:''}</span><span class="nm2"><b title="${hx(r.player_name)}">${hx(r.player_name)}</b><small>${n} purchase${n===1?'':'s'}</small></span><span class="sp">${usd(a)}<small>${peso(a)}</small></span></li>`;
   }).join(''):'<li class="none">No purchases yet.</li>';
  }catch(e){console.warn('Players board not loaded:',e);box.hidden=true}
 }
+/* click a top spender -> list of what they bought (names only, no prices) */
+(function(){
+ const bp=$('#bp'),L=$('#bpL'),T=$('#bpT'); if(!bp)return;
+ const hx=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const close=()=>{bp.hidden=true;document.body.style.overflow=''};
+ async function open(name){
+  T.textContent=name+' - Purchases';L.innerHTML='<li>Loading…</li>';bp.hidden=false;document.body.style.overflow='hidden';
+  try{
+   const {data,error}=await sb.rpc('player_purchase_list',{p_name:name}); if(error)throw error;
+   const rows=data||[];
+   L.innerHTML=rows.length?rows.map(r=>`<li>${hx(r.item_name)}${r.boost_label?`<small>${hx(r.boost_label)}</small>`:''}</li>`).join(''):'<li>No purchases yet.</li>';
+  }catch(e){console.warn(e);L.innerHTML='<li>Could not load the list. Try again.</li>'}
+ }
+ $('#pbl').addEventListener('click',e=>{const li=e.target.closest('li.cl');if(li)open(li.dataset.pn)});
+ $('#pbl').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const li=e.target.closest('li.cl');if(li){e.preventDefault();open(li.dataset.pn)}});
+ $('#bpX').onclick=close; bp.addEventListener('mousedown',e=>{if(e.target===bp)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bp.hidden)close()});
+})();
 loadBoard();
 setInterval(()=>{if(!document.hidden)loadBoard()},3*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadBoard()});
