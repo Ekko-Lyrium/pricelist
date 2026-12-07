@@ -1338,7 +1338,7 @@ function plyRender(){
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
   d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
    <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
-   <div class="pls"><div class="pr"><span>${info}</span></div>${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
+   <div class="pls"><div class="pr"><span>${info}</span></div>${isOwner()&&c?`<div class="pr"><span></span><button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
   list.append(d);
  });
 }
@@ -1360,6 +1360,10 @@ function rkRender(){
 }
 (function(){
  const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
+ on('#plyList','click',e=>{const b=e.target.closest('[data-rpw]'); if(!b||!isOwner())return; const id=b.dataset.rpw,nm=b.dataset.rpn;
+  modal({title:'Reset password',sub:'Set a new password for '+esc(nm)+'. Give it to them, and they can sign in right away. The old password cannot be read.',body:'<div class="fg"><label class="of full">New password (min 6)<input type="text" id="rpw2" autocomplete="off" placeholder="New password"></label></div>',save:'Set password',
+   onSave:async o=>{const p=o.querySelector('#rpw2').value; if(p.length<6)return 'Password must be at least 6 characters.'; const {error}=await sb.rpc('owner_reset_player_password',{p_login:id,p_password:p}); if(error)return error.message; toast('Password updated for '+nm+' ✓',true); return true}});
+ });
  on('#plySearch','input',plyRender);['#plyStat','#plySort'].forEach(x=>on(x,'change',plyRender));
  on('#plyRefresh','click',()=>loadPlayers(true)); on('#rkRefresh','click',()=>loadPlayers(true));
  ['#rkFrom','#rkTo','#rkStat'].forEach(x=>on(x,'change',rkRender));
