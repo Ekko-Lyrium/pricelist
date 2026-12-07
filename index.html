@@ -366,6 +366,9 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
 #pcOv .pcl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
 #pcOv .pcl li{padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(#2e2e32,#18181b);font-size:.9rem;color:#fff}
 #pcOv .pcl li small{color:#9a9aa4;margin-left:6px}
+#pcOv .pcl li ul.pcd{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+#pcOv .pcl li ul.pcd li{padding:0;border:0;background:none;font-size:.78rem;color:#c9c9d2}
+#pcOv .pcl li ul.pcd li::before{content:'• ';color:#e8c15a}
 #pcOv .pcn{margin:0;color:#9a9aa4;font-size:.85rem;text-align:center;padding:10px}
 </style>
 <div id="bg" aria-hidden="true">
@@ -1786,8 +1789,10 @@ async function loadBoard(){
   try{
    const {data,error}=await sb.rpc('player_purchases',{p_name:name}); if(error)throw error;
    const skip=/artist|art creation|creation fee/i, m=new Map();
-   (data||[]).forEach(r=>{const n=String(r.item_name||'').trim(); if(!n||skip.test(n)||skip.test(r.category||''))return; m.set(n,(m.get(n)||0)+1)});
-   L.innerHTML=m.size?[...m].map(([n,c])=>`<li>${hx(n)}${c>1?`<small>×${c}</small>`:''}</li>`).join(''):'<li class="pcn">No paid purchases yet.</li>';
+   (data||[]).forEach(r=>{const n=String(r.item_name||'').trim(); if(!n||skip.test(n)||skip.test(r.category||''))return;
+    const d=String(r.details||'').split('\n').map(x=>x.trim()).filter(x=>x&&!skip.test(x)), k=n+'|'+d.join('|'), e=m.get(k);
+    if(e)e.c++; else m.set(k,{n,d,c:1})});
+   L.innerHTML=m.size?[...m.values()].map(x=>`<li><b>${hx(x.n)}</b>${x.c>1?`<small> ×${x.c}</small>`:''}${x.d.length?`<ul class="pcd">${x.d.map(t=>`<li>${hx(t)}</li>`).join('')}</ul>`:''}</li>`).join(''):'<li class="pcn">No paid purchases yet.</li>';
   }catch(e){console.warn(e);L.innerHTML='<li class="pcn">Could not load the list.</li>'}
  }
  const go=e=>{const li=e.target.closest('li[data-pn]'); if(!li)return; last=li; open(li.dataset.pn)};
