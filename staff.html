@@ -675,7 +675,7 @@ window.GL=(function(){
     </section>
 
     <section class="pane" id="paneRes" hidden>
-      <p class="note">Store reservations (Limited Package, Classic Package, Limited Boosted Weapon) from the shop. Uses the date range above. Approve, then Paid/Done to add them to the Shared pool automatically.</p>
+      <p class="note">Store reservations (Limited Package, Permanent Package, Limited Boosted Weapon) from the shop. Uses the date range above. Approve, then Paid/Done to add them to the Shared pool automatically.</p>
       <div class="filters">
         <label>Status<select id="rsStat"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="done">Paid/Done</option><option value="cancelled">Cancelled</option></select></label>
         <button class="btn" id="rsRefresh" type="button">Refresh</button>
@@ -1717,11 +1717,11 @@ const D_EVENTS=[
  {id:2,start:'2026-12-10',end:'',type:'beta',icon:'🧪',title:'Beta Release',time:'6:00 PM Server Time',note:'Beta release events:',items:['Bundle Giveaway','Limited Quantity Shop - 9:30 PM','Continuation of Frostval Event','Beta Items']},
  {id:3,start:'2026-12-11',end:'',type:'class',icon:'⚔',title:'3 Tier S Classes',time:'',note:'Releasing of 3 Tier S Classes.',items:[]},
  {id:4,start:'2026-12-15',end:'',type:'lbw',icon:'🗡',title:'First LBW',time:'',note:'Releasing of the first LBW.',items:[]},
- {id:5,start:'2026-12-18',end:'',type:'package',icon:'🎁',title:'Classic Package [Tier S] Class',time:'',note:'Releasing of Classic Package [Tier S] Class.',items:[]},
+ {id:5,start:'2026-12-18',end:'',type:'package',icon:'🎁',title:'Permanent Package [Tier S] Class',time:'',note:'Releasing of Permanent Package [Tier S] Class.',items:[]},
  {id:6,start:'2027-01-09',end:'',type:'limited',icon:'👑',title:'First Limited Package (Tier SS)',time:'',note:'Ichigo Vasto Lorde | Anime Variety',items:[]}];
 const D_STORE=[
  {id:1,name:'Limited Package',usd:19.99,date:'2027-01-09',tag:'Ichigo Vasto Lorde',reserve:true},
- {id:2,name:'Classic Package',usd:19.99,date:'',tag:'',reserve:true},
+ {id:2,name:'Permanent Package',usd:19.99,date:'',tag:'',reserve:true},
  {id:3,name:'Limited Boosted Weapon',usd:12.99,date:'',tag:'',reserve:true}];
 const EV_TYPES=[['mt','Maintenance','#b23a2e'],['beta','Beta','#2f7a4b'],['class','Class','#7a3fb0'],['lbw','LBW','#c9741a'],['package','Package','#1f6fa8'],['limited','Limited (SS)','#c2185b']];
 const EMOJIS=['🛠','🔧','🧪','⚔','🗡','🛡','🏹','🪄','🔮','👑','🏆','🎁','🎉','🎊','🎄','🎅','⛄','❄','🦌','🔔','🕯','🎃','👻','🔥','⚡','✨','⭐','🌟','🌙','☀','🌈','💎','🪙','💰','🗺','📅','📢','📣','🔒','🔓','🚀','🎮','🎯','🐉','👹','🧙','🥷','🦸','❤','💜','💙','🍀','🌸','🍂','🚧','⏰','🎵','📦','🛒','🆕'];
@@ -2190,11 +2190,17 @@ const boostForm=boostFormG(BG);
 /* Store prices: edits usd + php of the packages made in Shop Settings > Store packages */
 function storePriceForm(box,sec){
  const cur=()=>(Array.isArray(CFGS.store)?CFGS.store:D_STORE).map(x=>({...x}));
- const L=cur();
- box.innerHTML=prRate()+(L.map(x=>prRow(String(x.id),x.name,x.reserve===false?'Reserve closed':'Reserve open',prNorm({usd:x.usd,php:x.php}))).join('')||'<p class="note">No store packages yet. Add one in Store packages first.</p>')+prBar('Add or rename packages in Shop Settings › Store packages.');
+ const row=x=>{const v=prNorm({usd:x.usd,php:x.php});return `<div class="prr" data-pk="${esc(x.id)}"><div class="of"><label>Package name<input type="text" data-n value="${esc(x.name)}"></label><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button type="button" class="sw2" data-rs role="switch" aria-checked="${x.reserve!==false}" aria-label="Reserve button open"><i></i></button><small>Reserve button open</small></div></div><label class="of">USD ($)<input type="number" min="0" step="any" data-u value="${v.usd}"></label><label class="of">PHP (₱)<input type="number" min="0" step="any" data-p value="${v.php}"></label></div>`};
+ box.innerHTML=prRate()+(cur().map(row).join('')||'<p class="note">No store packages yet. Add one in Store packages first.</p>')+prBar('You can rename each package here. To add or delete packages, use Shop Settings › Store packages.');
  prSync(box);
- box.querySelector('[data-save]').onclick=async()=>{const n=cur(); box.querySelectorAll('.prr').forEach(r=>{const x=n.find(y=>String(y.id)===r.dataset.pk); if(x)Object.assign(x,prRead(r))});
-  const ok=await saveCfg('store',n,sec); if(ok===true)setTimeout(()=>buildSettings(''),0)};
+ box.querySelector('[data-save]').onclick=async()=>{
+  const n=cur(); let bad=false;
+  box.querySelectorAll('.prr').forEach(r=>{const x=n.find(y=>String(y.id)===r.dataset.pk); if(!x)return;
+   const nm=r.querySelector('[data-n]').value.trim(); if(!nm){bad=true;return}
+   Object.assign(x,prRead(r),{name:nm,reserve:r.querySelector('[data-rs]').getAttribute('aria-checked')==='true'})});
+  if(bad)return toast('Package name cannot be empty.');
+  const ok=await saveCfg('store',n,sec); if(ok===true)setTimeout(()=>buildSettings(''),0);
+ };
 }
 const SETS=[
  ['s-pr-items','Item prices','i-tag','Price of every Custom Item in the shop (USD and PHP).',priceForm('items',[['Custom Pet','Custom Pet'],['Custom Weapon','Custom Weapon'],['Custom Ground','Custom Ground'],['Custom Cape','Custom Cape'],['Custom Helm','Custom Helm'],['Personal Title and Prefix','Personal Title and Prefix']],'Boosts have their own page: Boost prices.'),true],
