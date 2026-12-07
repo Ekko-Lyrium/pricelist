@@ -1325,7 +1325,7 @@ function plyMerge(st){
 function plyRender(){
  const list=$('#plyList'); if(!list)return;
  let arr=plyMerge($('#plyStat').value); const q=$('#plySearch').value.trim().toLowerCase();
- $('#plyN').textContent=arr.length; $('#plyO').textContent=arr.reduce((a,p)=>a+p.orders.length,0); const cnt=s=>arr.reduce((a,p)=>a+p.orders.filter(o=>o.status===s).length,0); $('#plyP').textContent=cnt('pending'); $('#plyA').textContent=cnt('approved'); $('#plyD').textContent=cnt('done'); $('#plyS').innerHTML=both(arr.reduce((a,p)=>a+p.spent,0));
+ $('#plyN').textContent=arr.length; $('#plyO').textContent=arr.reduce((a,p)=>a+p.orders.length,0); const cnt=s=>arr.reduce((a,p)=>a+p.orders.filter(o=>o.status===s).length,0); $('#plyP').textContent=cnt('pending'); $('#plyA').textContent=cnt('approved'); $('#plyD').textContent=cnt('done'); $('#plyS').innerHTML=both(arr.reduce((a,p)=>a+p.spent,0)); const ps=$('#plyS').closest('.st'); if(ps)ps.hidden=!isOwner();
  if(q)arr=arr.filter(p=>[p.name,p.acc&&p.acc.username,p.acc&&p.acc.ign,p.acc&&p.acc.discord,p.acc&&p.acc.email].some(x=>String(x||'').toLowerCase().includes(q)));
  const so=$('#plySort').value;
  arr.sort(so==='spent'?(a,b)=>b.spent-a.spent:so==='orders'?(a,b)=>b.orders.length-a.orders.length||b.spent-a.spent:so==='name'?(a,b)=>a.name.localeCompare(b.name):so==='joined'?(a,b)=>b.joined-a.joined:(a,b)=>b.last-a.last||b.joined-a.joined);
@@ -1336,9 +1336,9 @@ function plyRender(){
   const d=document.createElement('div'); d.className='o pl'; const c=p.acc;
   const os=p.orders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
-  d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
+  d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?(isOwner()?both(p.spent):''):'<small>No orders yet</small>'}</span></div>
    <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' '+['pending','approved','done'].map(s=>{const n=p.orders.filter(o=>o.status===s).length;return n?`<span class="chip st-${s}">${n} ${stLabel(s)}</span>`:''}).join(' ')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
-   <div class="pls"><div class="pr"><span>${info}</span></div>${isOwner()&&c?`<div class="pr"><span></span><button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(stLabel(o.status))}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
+   <div class="pls"><div class="pr"><span>${info}</span></div>${isOwner()&&c?`<div class="pr"><span></span><button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(stLabel(o.status))}</span></span><span>${isOwner()?'$'+(+o.total_usd).toFixed(2):''}</span></div>`).join('')}</div>`;
   list.append(d);
  });
 }
@@ -1352,9 +1352,9 @@ function rkRender(){
  list.innerHTML=top.length?'':'<p class="note">No purchases in this range.</p>';
  top.forEach((p,i)=>{
   const d=document.createElement('div'); d.className='o rk'+(i<3?' r'+(i+1):'');
-  const v=m==='spent'?both(p.spent):m==='orders'?p.orders.length+' order'+(p.orders.length===1?'':'s'):p.items+' item'+(p.items===1?'':'s');
-  const sub=m==='spent'?p.orders.length+' order'+(p.orders.length===1?'':'s'):m==='orders'?'$'+p.spent.toFixed(2)+' spent':'$'+p.spent.toFixed(2)+' spent · '+p.orders.length+' order'+(p.orders.length===1?'':'s');
-  d.innerHTML=`<div class="rkn">${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class="rkm"><div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${v}</span></div><small>${sub} · last ${fmtDT(p.last)}</small><i class="rkb"><u style="width:${Math.max(3,val(p)/max*100)}%"></u></i></div>`;
+  const ow=isOwner(), v=m==='spent'?(ow?both(p.spent):p.orders.length+' order'+(p.orders.length===1?'':'s')):m==='orders'?p.orders.length+' order'+(p.orders.length===1?'':'s'):p.items+' item'+(p.items===1?'':'s');
+  const sub=m==='spent'?(ow?p.orders.length+' order'+(p.orders.length===1?'':'s'):''):m==='orders'?(ow?'$'+p.spent.toFixed(2)+' spent':''):(ow?'$'+p.spent.toFixed(2)+' spent · ':'')+p.orders.length+' order'+(p.orders.length===1?'':'s');
+  d.innerHTML=`<div class="rkn">${i<3?['🥇','🥈','🥉'][i]:i+1}</div><div class="rkm"><div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${v}</span></div><small>${sub}${sub?' · ':''}last ${fmtDT(p.last)}</small><i class="rkb"><u style="width:${Math.max(3,val(p)/max*100)}%"></u></i></div>`;
   list.append(d);
  });
 }
