@@ -802,11 +802,11 @@ window.GL=(function(){
     <p class="note">Every account that signed up, plus anyone who ordered. Click a player to see their account info and orders. Cancelled orders are never counted.</p>
     <div class="filters">
       <label>Search<input type="search" id="plySearch" placeholder="Player name"></label>
-      <label>Count<select id="plyStat"><option value="active">New + Done orders</option><option value="done">Done (paid) only</option></select></label>
+      <label>Count<select id="plyStat"><option value="active">Pending + Approved + Paid</option><option value="done">Paid / Done only</option></select></label>
       <label>Sort<select id="plySort"><option value="recent">Latest order</option><option value="spent">Most spent</option><option value="orders">Most orders</option><option value="joined">Newest account</option><option value="name">A – Z</option></select></label>
       <button class="btn" id="plyRefresh" type="button">Refresh</button>
     </div>
-    <div class="stats"><div class="st"><b id="plyN">0</b><span>Players</span></div><div class="st"><b id="plyO">0</b><span>Orders</span></div><div class="st"><b id="plyS">$0.00</b><span>Total spent</span></div></div>
+    <div class="stats"><div class="st"><b id="plyN">0</b><span>Players</span></div><div class="st"><b id="plyO">0</b><span>Orders</span></div><div class="st"><b id="plyP">0</b><span>Pending</span></div><div class="st"><b id="plyA">0</b><span>Approved</span></div><div class="st"><b id="plyD">0</b><span>Paid / Done</span></div><div class="st"><b id="plyS">$0.00</b><span>Total spent</span></div></div>
     <div class="list" id="plyList"></div>
   </section>
 
@@ -817,7 +817,7 @@ window.GL=(function(){
     <div class="filters">
       <label>From<input type="date" id="rkFrom"></label>
       <label>To<input type="date" id="rkTo"></label>
-      <label>Count<select id="rkStat"><option value="active">New + Done orders</option><option value="done">Done (paid) only</option></select></label>
+      <label>Count<select id="rkStat"><option value="active">Pending + Approved + Paid</option><option value="done">Paid / Done only</option></select></label>
       <button class="btn" id="rkRefresh" type="button">Refresh</button>
     </div>
     <div class="list" id="rkList"></div>
@@ -1292,10 +1292,10 @@ const roleChips=p=>rolesOf(p).map(r=>`<span class="rl rl-${r}">${ROLE_LBL[r]}</s
 async function loadPlayers(force){
  if(PLY_OK&&!force){plyRender();rkRender();return}
  ['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Loading…</p>'});
- const [o,a,sr]=await Promise.all([sb.rpc('list_orders',{p_from:null,p_to:null,p_status:null}),sb.rpc('list_players'),sb.rpc('support_admin_list').then(r=>r,()=>({error:1}))]);
+ const [o,a,sr]=await Promise.all([sb.rpc('list_print_logs',{p_from:null,p_to:null}),sb.rpc('list_players'),sb.rpc('support_admin_list').then(r=>r,()=>({error:1}))]);
  SUPROLE=new Map(); if(sr&&!sr.error)(sr.data||[]).forEach(m=>{const k=String(m.username||'').trim().toLowerCase(); if(k)SUPROLE.set(k,m.role)});
  if(o.error){['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Could not load players: '+esc(o.error.message)+'</p>'});return}
- PLY=o.data||[]; ACC=a.error?[]:(a.data||[]); ACC_ERR=a.error?a.error.message:'';
+ PLY=(o.data||[]).map(l=>({id:l.seq,status:l.status||'pending',player_name:l.player_name,country:l.country,total_usd:l.total_usd,created_at:l.created_at,order_items:l.items||[]})).filter(x=>seen(x.status)); ACC=a.error?[]:(a.data||[]); ACC_ERR=a.error?a.error.message:'';
  PLY_OK=true;plyRender();rkRender();
 }
 function plyAgg(fromV,toV,st){
@@ -1325,7 +1325,7 @@ function plyMerge(st){
 function plyRender(){
  const list=$('#plyList'); if(!list)return;
  let arr=plyMerge($('#plyStat').value); const q=$('#plySearch').value.trim().toLowerCase();
- $('#plyN').textContent=arr.length; $('#plyO').textContent=arr.reduce((a,p)=>a+p.orders.length,0); $('#plyS').innerHTML=both(arr.reduce((a,p)=>a+p.spent,0));
+ $('#plyN').textContent=arr.length; $('#plyO').textContent=arr.reduce((a,p)=>a+p.orders.length,0); const cnt=s=>arr.reduce((a,p)=>a+p.orders.filter(o=>o.status===s).length,0); $('#plyP').textContent=cnt('pending'); $('#plyA').textContent=cnt('approved'); $('#plyD').textContent=cnt('done'); $('#plyS').innerHTML=both(arr.reduce((a,p)=>a+p.spent,0));
  if(q)arr=arr.filter(p=>[p.name,p.acc&&p.acc.username,p.acc&&p.acc.ign,p.acc&&p.acc.discord,p.acc&&p.acc.email].some(x=>String(x||'').toLowerCase().includes(q)));
  const so=$('#plySort').value;
  arr.sort(so==='spent'?(a,b)=>b.spent-a.spent:so==='orders'?(a,b)=>b.orders.length-a.orders.length||b.spent-a.spent:so==='name'?(a,b)=>a.name.localeCompare(b.name):so==='joined'?(a,b)=>b.joined-a.joined:(a,b)=>b.last-a.last||b.joined-a.joined);
@@ -1337,8 +1337,8 @@ function plyRender(){
   const os=p.orders.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
   d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
-   <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
-   <div class="pls"><div class="pr"><span>${info}</span></div>${isOwner()&&c?`<div class="pr"><span></span><button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
+   <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' '+['pending','approved','done'].map(s=>{const n=p.orders.filter(o=>o.status===s).length;return n?`<span class="chip st-${s}">${n} ${stLabel(s)}</span>`:''}).join(' ')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
+   <div class="pls"><div class="pr"><span>${info}</span></div>${isOwner()&&c?`<div class="pr"><span></span><button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(stLabel(o.status))}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
   list.append(d);
  });
 }
