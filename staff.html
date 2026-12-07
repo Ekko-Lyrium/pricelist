@@ -519,7 +519,11 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
 .rl-staff{color:var(--a1);border:1px solid color-mix(in srgb,var(--a1) 55%,transparent);background:color-mix(in srgb,var(--a1) 16%,transparent)}
 .rl-director{color:#1a1030;border:1px solid rgba(255,255,255,.55);background:linear-gradient(115deg,#ff9ad5,#9ad1ff,#a8ffcf,#fff3a0,#d6a8ff,#ff9ad5);background-size:300% 100%;animation:holo 5s linear infinite}
 .rl-support{color:#19c6d9;border:1px solid rgba(25,198,217,.55);background:rgba(25,198,217,.13)}
-.rl-player{color:var(--muted);border:1px solid var(--line);background:var(--card2)}
+.rl-player{color:transparent;-webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(90deg,#ff6a00,#ffc21a);border:1px solid rgba(255,160,20,.6)}
+.plpw{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
+.plpw input{padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;min-width:170px}
+.plpw button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:700 12px Inter,sans-serif;cursor:pointer}
+.plpw .pwm{flex-basis:100%;color:var(--muted)}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1338,10 +1342,21 @@ function plyRender(){
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
   d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?both(p.spent):'<small>No orders yet</small>'}</span></div>
    <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
-   <div class="pls"><div class="pr"><span>${info}</span></div>${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
+   <div class="pls"><div class="pr"><span>${info}</span></div>${c&&c.username?`<div class="plpw" data-u="${esc(c.username)}"><span>Password: <b>hidden (encrypted)</b></span><input type="text" class="pwn" minlength="6" maxlength="72" autocomplete="off" placeholder="New temp password (min 6)"><button type="button" class="pwb">Set new password</button><span class="pwm"></span></div>`:''}${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(o.status)}</span></span><span>$${(+o.total_usd).toFixed(2)}</span></div>`).join('')}</div>`;
   list.append(d);
  });
 }
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest&&ev.target.closest('.plpw .pwb'); if(!b)return;
+ const w=b.closest('.plpw'),inp=w.querySelector('.pwn'),m=w.querySelector('.pwm'),u=w.dataset.u,pw=inp.value;
+ if(pw.length<6){m.textContent='Password must be at least 6 characters.';return}
+ if(!confirm('Set a new password for '+u+'? Their old password will stop working.'))return;
+ b.disabled=true;m.textContent='Saving…';
+ const r=await sb.rpc('staff_set_player_password',{p_username:u,p_password:pw});
+ b.disabled=false;
+ if(r.error){m.textContent='Could not set it: '+r.error.message+' (run supabase-staff-password.sql first)';return}
+ m.textContent='Done. Tell the player their new password: '+pw+' (they can change it in Settings).';inp.value='';
+});
 function rkRender(){
  const list=$('#rkList'); if(!list)return;
  const m=RKM, arr=plyAgg($('#rkFrom').value,$('#rkTo').value,$('#rkStat').value);
@@ -1363,7 +1378,7 @@ function rkRender(){
  on('#plySearch','input',plyRender);['#plyStat','#plySort'].forEach(x=>on(x,'change',plyRender));
  on('#plyRefresh','click',()=>loadPlayers(true)); on('#rkRefresh','click',()=>loadPlayers(true));
  ['#rkFrom','#rkTo','#rkStat'].forEach(x=>on(x,'change',rkRender));
- on('#plyList','click',e=>{if(window.getSelection&&String(getSelection()))return;const r=e.target.closest('.o.pl');if(r)r.classList.toggle('open')});
+ on('#plyList','click',e=>{if(window.getSelection&&String(getSelection()))return;if(e.target.closest('.plpw'))return;const r=e.target.closest('.o.pl');if(r)r.classList.toggle('open')});
  on('#rkTabs','click',e=>{const b=e.target.closest('.dtab');if(!b)return;RKM=b.dataset.m;document.querySelectorAll('#rkTabs .dtab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));rkRender()});
 })();
 
@@ -1603,27 +1618,6 @@ function ask({title,msg,ok='Confirm',danger=false}){
   o.addEventListener('click',e=>{if(e.target===o)return done(false);const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1')});
   window.addEventListener('keydown',key,true);
   document.body.append(o); SFX.swoosh(true); o.querySelector('[data-r="0"]').focus();   // Cancel is focused first, so Enter never deletes by accident
- });
-}
-
-/* ---------- number prompt (Artist's Fee): same look as ask(), with a number field ---------- */
-function askNumber({title,msg,value=0,min=0}){
- return new Promise(res=>{
-  const prev=document.activeElement, o=document.createElement('div'); o.className='ovl cfm';
-  o.innerHTML=`<div class="dlg cdlg" role="alertdialog" aria-modal="true" aria-labelledby="anT" aria-describedby="anM">
-   <div class="cic"><svg><use href="#i-coin"/></svg></div>
-   <h2 id="anT">${esc(title)}</h2><p id="anM">${esc(msg)}</p>
-   <input type="number" id="anV" min="${min}" step="0.01" value="${value}" style="width:100%;text-align:center;font-size:1.2rem;margin:4px 0 2px;padding:9px;border-radius:8px;border:1px solid #5a5a60;background:#0b0b0d;color:#fff" aria-label="${esc(title)}">
-   <div class="cbtns"><button class="btn" type="button" data-r="0">Skip</button><button class="btn main" type="button" data-r="1">Continue</button></div></div>`;
-  const done=v=>{window.removeEventListener('keydown',key,true);SFX.swoosh(false);o.remove();if(prev&&prev.focus)try{prev.focus()}catch(e){};res(v)};
-  const key=e=>{
-   if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(null)}
-   else if(e.key==='Enter'&&document.activeElement&&document.activeElement.id==='anV'){e.preventDefault();done(Math.max(min,+o.querySelector('#anV').value||0))}
-   else if(e.key==='Tab'){const b=[...o.querySelectorAll('button,input')],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?-1:1)+b.length)%b.length].focus()}
-  };
-  o.addEventListener('click',e=>{if(e.target===o)return done(null);const b=e.target.closest('[data-r]');if(b)done(b.dataset.r==='1'?Math.max(min,+o.querySelector('#anV').value||0):null)});
-  window.addEventListener('keydown',key,true);
-  document.body.append(o); SFX.swoosh(true); const f=o.querySelector('#anV'); f.focus(); f.select();
  });
 }
 
