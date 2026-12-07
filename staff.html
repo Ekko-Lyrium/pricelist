@@ -735,7 +735,7 @@ window.GL=(function(){
     </section>
     <section class="card">
       <div class="ch"><div class="ic two"><svg><use href="#i-map"/></svg></div><h2>Shared pool sales</h2><span class="tag" id="chPoolTag"></span></div>
-      <p class="note">Total sales per month from Classes, Custom Maps and Store (Paid/Done only).</p>
+      <p class="note">Total sales per month from Custom Maps and Store (Paid/Done only).</p>
       <div class="chart" id="chPool"></div>
     </section>
   </div>
@@ -750,7 +750,7 @@ window.GL=(function(){
 
     <section class="card">
       <div class="ch"><div class="ic two"><svg><use href="#i-map"/></svg></div><h2>Shared pool</h2><span class="tag">Sancty · Kaioken · Ekko</span></div>
-      <p class="note">Classes, Custom Maps and Store sales, recorded automatically from Paid/Done Order Logs in the date range set in the Order Logs panel. Deductions come off first, then the rest is split 3 ways.</p>
+      <p class="note">Custom Maps and Store sales, recorded automatically from Paid/Done Order Logs in the date range set in the Order Logs panel. Deductions come off first, then the rest is split 3 ways.</p>
       <div id="poolRows"></div>
       <div class="total"><span>Shared pool total</span><b id="poolTotal">₱0</b></div>
     </section>
@@ -856,7 +856,7 @@ const stLabel=s=>({pending:'Pending',approved:'Approved',done:'Paid/Done',cancel
 function showOwn(){return isOwner()&&VIEW==='owner'}
 const setH=(id,v)=>{const e=document.querySelector(id);if(e)e.innerHTML=v};
 const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const POOL_CATS=['Maps','Store','Classes'];   // everything else is Personal Shop (Ekko only)
+const POOL_CATS=['Maps','Store'];   // everything else (Items, Classes, Packages) is Personal Shop (Ekko only)
 let LOGS=[], RES=[], HIST=null;
 const SWATCHES = ['pink','green','orange','blue','purple','red','teal','gold']; // names match the --c-name colors above
 const DEDS = [
@@ -1391,7 +1391,7 @@ function actsFor(kind,id,st){      // buttons under each log. Staff: only "Paid"
  const idk=kind==='st'?'seq':'id', del=kind==='st'?'data-pldel':'data-rsdel';
  const B=(v,t,cls,dis)=>`<button class="btn${cls||''}" data-${kind}="${v}" data-${idk}="${id}" type="button"${dis?' disabled':''}>${t}</button>`;
  if(lim())return '';   // Staff access: indicator only (status chip). No Paid / Approve / Cancel / Undo buttons.
- return `<div class="acts">${B('approved','Approve',' main',st==='approved'||st==='done')}${st==='approved'?B('done','Paid',' main'):''}${st==='approved'?`<button class="btn main" data-paylink="${kind}" data-pid="${id}" type="button">Pay link</button>`:''}${B('cancelled','Cancel','',st==='cancelled')}${st!=='pending'?B('pending','Undo'):''}${feeBtn(kind,id)}<button class="btn" ${del}="${id}" type="button">Delete</button></div>`;
+ return `<div class="acts">${B('approved','Approve',' main',st==='approved'||st==='done')}${st==='approved'?B('done','Paid',' main'):''}${st==='approved'?`<button class="btn main" data-paylink="${kind}" data-pid="${id}" type="button">Pay link</button>`:''}${B('cancelled','Cancel','',st==='cancelled')}${st!=='pending'?B('pending','Undo'):''}<button class="btn" ${del}="${id}" type="button">Delete</button></div>`;
 }
 function renderLogs(){
  const list=$('#plList'); if(!list)return;
@@ -1410,7 +1410,7 @@ function renderLogs(){
   d.innerHTML=`<div class="top"><span>${flag(l.country)}${l.player_name?esc(l.player_name):'<i>No name</i>'} <small>#${l.seq}</small></span><span>${both(amount)}</span></div>
    <small><span class="chip st-${st}">${viewLabel(st)}</span> ${new Date(l.created_at).toLocaleString()}${own?` · ${esc(l.payment||'-')} · Staff: ${esc(l.staff_choice||'-')}`:' · Shared pool items only'}${+l.discount_pct?` · ${+l.discount_pct}% off`:''}</small>
    <ul>${its.map(i=>`<li>${esc(i.name)} — $${(+i.line_usd).toFixed(2)}${own?` <small>[${POOL_CATS.includes(i.category)?'Shared pool':'Personal shop'}]</small>`:''}${(i.options&&i.options.length)?`<br><small>${i.options.map(o=>esc(o.t)).join(' · ')}</small>`:''}</li>`).join('')}</ul>
-   ${feeLine('st',l.seq)}${actsFor('st',l.seq,st)}`;
+   ${actsFor('st',l.seq,st)}`;
   list.append(d);
  });
 }
@@ -1449,7 +1449,7 @@ function renderRes(){
   d.innerHTML=`<div class="top"><span>${flag(r.country)}${esc(r.ign)} <small>Reserved · #${r.id}</small></span><span>${both(+r.total_usd)}</span></div>
    <small><span class="chip st-${st}">${viewLabel(st)}</span> ${new Date(r.created_at).toLocaleString()} · Discord: ${esc(r.discord)} · ${esc(r.payment)}</small>
    <ul><li>${esc(r.item)} — QTY ${+r.qty}</li></ul>
-   ${feeLine('rs',r.id)}${actsFor('rs',r.id,st)}`;
+   ${actsFor('rs',r.id,st)}`;
   list.append(d);
  });
 }
@@ -1473,34 +1473,12 @@ $('#rsList').addEventListener('click',async e=>{
 
 
 /* Pay link: builds pay.html with the client's name, order number and the exact total, then copies it to send to the client */
-/* ---- Artist's fee (Owner only). Saved in site_config key "artist_fees", keyed "st:<log seq>" / "rs:<reservation id>". The Pay link adds it automatically. ---- */
-const feeKey=(kind,id)=>(kind==='rs'?'rs':'st')+':'+id;
-function feeOf(kind,id){const f=(((CFGS&&CFGS.prices)||{}).artist_fees||{})[feeKey(kind,id)]; return {usd:Math.max(0,+(f&&f.usd)||0),note:(f&&f.note)||''}}
-function feeLine(kind,id){if(!isOwner())return ''; const f=feeOf(kind,id); return f.usd>0?`<small>Artist's fee: <b>${U(f.usd)}</b> <small class="php">${PH(f.usd)}</small>${f.note?' · '+esc(f.note):''}</small>`:''}
-function feeBtn(kind,id){if(!isOwner())return ''; const f=feeOf(kind,id); return `<button class="btn" data-fee="${kind}" data-fid="${id}" type="button">${f.usd>0?'Edit artist fee':'+ Artist fee'}</button>`}
-document.addEventListener('click',e=>{
- const b=e.target.closest('[data-fee]'); if(!b||!isOwner())return;
- const kind=b.dataset.fee,id=b.dataset.fid,cur=feeOf(kind,id),key=feeKey(kind,id);
- const save=async v=>{
-  const P=JSON.parse(JSON.stringify((CFGS&&CFGS.prices)||{})), all=P.artist_fees||{}; if(v)all[key]=v; else delete all[key];
-  P.artist_fees=all;
-  const {error}=await sb.rpc('set_site_config',{p_key:'prices',p_value:P});
-  if(error)return 'Could not save: '+error.message;
-  CFGS.prices=P; renderLogs(); renderRes(); toast(v?'Artist\'s fee saved ✓ It is added to the Pay link':'Artist\'s fee removed ✓',true); return true;
- };
- modal({title:'Artist\'s fee',sub:(kind==='rs'?'Reservation #':'Order log #')+id+'. Added automatically to the total in the Pay link (pay.html).',
-  body:`<div class="fg"><label class="of full">Artist's fee (USD)<input type="number" min="0" step="any" id="afU" value="${cur.usd||''}" placeholder="0.00"></label><label class="of full">Note (optional)<input type="text" id="afN" maxlength="60" value="${esc(cur.note)}" placeholder="e.g. custom artwork"></label></div>`,
-  save:'Save fee',
-  onSave:async o=>{const u=Math.round((+o.querySelector('#afU').value||0)*100)/100; if(!(u>0))return 'Enter an amount above 0, or use Delete to remove the fee.'; if(u>5000)return 'Amount is too large.'; return save({usd:u,note:o.querySelector('#afN').value.trim()})},
-  onDelete:cur.usd>0?async()=>save(null):null});
-});
 function payLink(kind,id){
  let name,amt,ref;
  if(kind==='st'){const l=LOGS.find(x=>+x.seq===+id); if(!l)return; const f=1-(+l.discount_pct||0)/100;
   name=l.player_name; ref='Order #'+l.seq; amt=l.total_usd!=null?+l.total_usd:(l.items||[]).reduce((a,i)=>a+ +i.line_usd,0)*f}
  else{const r=RES.find(x=>+x.id===+id); if(!r)return; name=r.ign; ref='Reserve #'+r.id; amt=+r.total_usd}
- const fee=isOwner()?feeOf(kind,id).usd:0; amt+=fee;
- const u=new URL('pay.html',location.href); u.searchParams.set('amount',(Math.round(amt*100)/100).toFixed(2)); if(fee>0)u.searchParams.set('fee',fee.toFixed(2)); if(name)u.searchParams.set('name',name); u.searchParams.set('ref',ref); u.searchParams.set('k','lq7Kx9mR2vTa');   /* must match LINK_KEY in pay.html */
+ const u=new URL('pay.html',location.href); u.searchParams.set('amount',(Math.round(amt*100)/100).toFixed(2)); if(name)u.searchParams.set('name',name); u.searchParams.set('ref',ref); u.searchParams.set('k','lq7Kx9mR2vTa');   /* must match LINK_KEY in pay.html */
  const url=u.toString(), ok=()=>toast('Pay link copied ✓ Send it to '+(name||'the client'),true),
  fb=()=>{const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{document.execCommand('copy');ok()}catch(e){prompt('Copy this link:',url)}t.remove()};
  navigator.clipboard?navigator.clipboard.writeText(url).then(ok,fb):fb();
