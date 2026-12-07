@@ -366,8 +366,9 @@ const $=s=>document.querySelector(s),sb=window.LYR_SB;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tmr;function toast(m,ok){const t=$('#toast');t.textContent=m;t.className=ok?'ok show':'show';clearTimeout(tmr);tmr=setTimeout(()=>t.className='',3600)}
 (function(){const b=$('#bg'),m=$('#moon');if(!b||!m)return;for(let i=0;i<80;i++){const s=document.createElement('span'),z=Math.random()*2+1;s.className='star';s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*62}%;width:${z}px;height:${z}px;background:${i%3?'#fff':'#CFE0FF'};animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s`;b.insertBefore(s,m)}})();
-const usd=n=>'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const php=n=>'₱'+Math.round(+n||0).toLocaleString('en-US');
+const hideMoney=()=>!!(VIEW&&ME&&ME.level<60);   // Staff (50) viewing another player: no prices. Owner (60) sees everything.
+const usd=n=>hideMoney()?'\u2022\u2022\u2022':'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const php=n=>hideMoney()?'\u2022\u2022\u2022':'₱'+Math.round(+n||0).toLocaleString('en-US');
 const LBL={pending:'Pending',approved:'Approved · Waiting for payment',done:'Paid / Done',cancelled:'Cancelled'};
 let ME=null,REC=[],FLT='all',VIEW=null;
 function stats(){
@@ -420,7 +421,8 @@ $('#lkMe').onclick=()=>{$('#lkQ').value='';load(null)};
    (d?`<span class="tg dc">Discord: ${esc(dn||'connected')}</span>`:'<button type="button" class="tg dc" id="dcOn" style="cursor:pointer">Connect Discord</button>');
   if($('#dcOn'))$('#dcOn').onclick=async()=>{const {error}=await sb.auth.linkIdentity({provider:'discord',options:{redirectTo:location.origin+location.pathname}});if(error)toast(error.message)};
   if(a.level>=50)$('#look').hidden=false;
-  load(null);
+  const want=new URLSearchParams(location.search).get('player');   // staff.html > Player List > View POV
+  if(a.level>=50&&want){$('#lkQ').value=want.slice(0,60);load(want.slice(0,60))}else load(null);
 })();
 </script>
 </body>
