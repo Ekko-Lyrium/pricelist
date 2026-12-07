@@ -1795,7 +1795,8 @@ async function loadBoard(){
    L.innerHTML=m.size?[...m.values()].map(x=>`<li><b>${hx(x.n)}</b>${x.c>1?`<small> ×${x.c}</small>`:''}${x.d.length?`<ul class="pcd">${x.d.map(t=>`<li>${hx(t)}</li>`).join('')}</ul>`:''}</li>`).join(''):'<li class="pcn">No paid purchases yet.</li>';
   }catch(e){console.warn(e);L.innerHTML='<li class="pcn">Could not load the list.</li>'}
  }
- const go=e=>{const li=e.target.closest('li[data-pn]'); if(!li)return; last=li; open(li.dataset.pn)};
+ const go=e=>{const li=e.target.closest('li[data-pn]'); if(!li)return; if(window.LYR_ACC&&LYR_ACC.level>=50){location.href='profile.html?player='+encodeURIComponent(li.dataset.pn);return}   // Staff / Owner: open the player's records
+  last=li; open(li.dataset.pn)};
  $('#pbl').addEventListener('click',go);
  $('#pbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}});
  $('#pcX').onclick=close; ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
