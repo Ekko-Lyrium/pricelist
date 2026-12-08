@@ -682,6 +682,15 @@ button.role{font-family:inherit;line-height:1.2;cursor:default;display:inline-fl
  .pages>.card.lb.rk .htg{position:absolute;top:64px;left:calc(100% + 16px);width:240px;margin:0;grid-column:auto;grid-row:auto}
 }
 .htg .hts{font-size:11.5px;margin:0 0 10px}
+.mrw{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.mrw h4{margin:0 0 4px;font:600 1.5rem/1 Teko,Inter,sans-serif;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.mrw .hts{color:var(--muted);font-size:12px;margin:0 0 12px}.mrw .seg{width:100%}.mrw .seg button{flex:1;padding:6px 4px;font-size:11.5px}
+.mrw .htr{grid-template-columns:30px minmax(0,1fr);padding:9px 10px;row-gap:2px}.mrw .htr .tk2{grid-column:2;font-size:11.5px}
+.mrsel{width:100%;margin:0 0 8px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:inherit;font:600 12px Inter,sans-serif}
+.mrwin{border:1px solid var(--c-gold);border-radius:14px;padding:12px;margin-bottom:8px;background:linear-gradient(135deg,color-mix(in srgb,var(--c-gold) 16%,transparent),color-mix(in srgb,#fff 3%,transparent))}
+.mrwin .l{font:700 11px 'Courier Prime',monospace;color:var(--c-gold);letter-spacing:.04em}
+.mrwin .w{display:flex;align-items:center;gap:9px;margin:8px 0 6px;font-weight:700}.mrwin .w .av{width:30px;height:30px;font-size:11px}
+.mrwin .d{font-size:12px;color:var(--muted)}.mrwin .p{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:99px;border:1px solid var(--c-gold);color:var(--c-gold);font:700 11.5px 'Courier Prime',monospace}
 /* winners card under IODA (Time In page): compact so the page fits */
 .htyd .w{padding:6px 10px;gap:9px}.htyd .w b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ===== premium scrollbar (AI-style): slim, rounded, accent gradient, brightens on hover ===== */
@@ -982,6 +991,14 @@ window.GL=(function(){
         <div class="seg" id="htTabs"><button class="on" data-v="day" type="button">Today (live)</button><button data-v="month" type="button">This month</button></div>
         <div id="htRows"></div>
         <div class="lbnote" id="htNote"></div>
+        <div class="mrw">
+          <h4><svg class="i" style="color:var(--c-gold)"><use href="#i-coin"/></svg>Monthly Reward</h4>
+          <div class="seg" id="mrTabs"><button class="on" data-v="cur" type="button">This month</button><button data-v="prev" type="button">Last month</button><button data-v="day" type="button">Daily</button></div>
+          <select class="mrsel" id="mrDay" aria-label="Pick a day" hidden></select>
+          <div id="mrRows"></div>
+          <div class="lbnote" id="mrNote"></div>
+          <button class="btn" id="mrReset" type="button" hidden style="width:100%;margin-top:8px">Reset records (Owner)</button>
+        </div>
       </div>
     </section>
 
@@ -1103,10 +1120,11 @@ function tween(el,to){const from=+el.textContent||0;if(from===to){el.textContent
 
 /* ---------- playtime rewards · tokens · IODA ---------- */
 let COINS_PER_HOUR=60, HRS_PER_TOKEN=12, IODA_TOKENS=7, ITEM_ID='52474';   // 12/7 = 12h x 7 days = 84h = 7 tokens = IODA. The Owner edits these in staff.html > Support Rewards.
+let RS={coins:0,ioda:0,helper:0,reward:0,time:0},RW_RAW={},RW_OK=false;   // Owner resets: records before these times are ignored for that part only
 const DAY_S=86400, iodaH=()=>HRS_PER_TOKEN*IODA_TOKENS;
 async function loadRW(){
   try{const {data,error}=await sb.rpc('support_public_settings');const c=!error&&data&&data.support_rewards;
-    if(c){if(c.item_id){const v=String(c.item_id).replace(/[^0-9A-Za-z_-]/g,'').slice(0,20);if(v)ITEM_ID=v}const a=+c.coins_per_hour,b=+c.hours_per_token,n=Math.round(+c.tokens_needed);if(a>=0)COINS_PER_HOUR=a;if(b>0)HRS_PER_TOKEN=b;if(n>=1&&n<=30)IODA_TOKENS=n}}catch(e){}
+    if(c){if(c.item_id){const v=String(c.item_id).replace(/[^0-9A-Za-z_-]/g,'').slice(0,20);if(v)ITEM_ID=v}const a=+c.coins_per_hour,b=+c.hours_per_token,n=Math.round(+c.tokens_needed);if(a>=0)COINS_PER_HOUR=a;if(b>0)HRS_PER_TOKEN=b;if(n>=1&&n<=30)IODA_TOKENS=n;RW_RAW=c;const q=c.resets||{};RS={coins:+q.coins||0,ioda:+q.ioda||0,helper:+q.helper||0,reward:+q.reward||0,time:+q.time||0};RW_OK=true}}catch(e){}
   const r=$('#rwRate');if(r)r.textContent=COINS_PER_HOUR+' COINS / HR';
   const s=$('#iSub');if(s)s.textContent='1 token per '+HRS_PER_TOKEN+'h online · '+IODA_TOKENS+' tokens = IODA';
 }
@@ -1118,9 +1136,9 @@ const coinsOf=s=>s/3600*COINS_PER_HOUR;
 const c2=n=>n.toFixed(2);
 const cTxt=s=>String(Number(coinsOf(s).toFixed(2)));
 // seconds per server-day (12:00 AM to 11:59 PM, max 24h/day). Shifts that cross midnight are split.
-function perDay(rows,now){
+function perDay(rows,now,cut=0){
   const m={};
-  rows.forEach(r=>{let a=new Date(r.time_in).getTime();const b=r.time_out?new Date(r.time_out).getTime():now;if(!(b>a))return;
+  rows.forEach(r=>{let a=Math.max(new Date(r.time_in).getTime(),cut);const b=r.time_out?new Date(r.time_out).getTime():now;if(!(b>a))return;
     let ymd=ymdOf(a);
     for(let g=0;g<400&&a<b;g++){const e=Math.min(b,dayStart(addDays(ymd,1)));m[ymd]=(m[ymd]||0)+(e-a)/1000;a=e;ymd=addDays(ymd,1)}});
   for(const k in m)m[k]=Math.min(DAY_S,m[k]);
@@ -1142,12 +1160,13 @@ let tkSig='';
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function paintMine(){
   if(!ME||!MYREADY)return;
-  const now=Date.now(),t=ymdOf(now),m=perDay(MY,now),ws=weekStart(t),ms=monthStart(t);
-  const dS=Math.min(DAY_S,m[t]||0),wS=sumR(m,ws,addDays(ws,6)),mS=sumR(m,ms,'9999');
-  $('#tD').textContent=hm(dS);$('#tW').textContent=hm(wS);$('#tM').textContent=hm(mS);
-  $('#tDc').textContent=cTxt(dS)+' Coins';$('#tWc').textContent=cTxt(wS)+' Coins';$('#tMc').textContent=cTxt(mS)+' Coins';
+  const now=Date.now(),t=ymdOf(now),m=perDay(MY,now,RS.time),ws=weekStart(t),ms=monthStart(t);
+  const dS=Math.min(DAY_S,m[t]||0),wS=sumR(m,ws,addDays(ws,6)),mS0=sumR(m,ms,'9999');
+  const mc=perDay(MY,now,RS.coins),dC=Math.min(DAY_S,mc[t]||0),wC=sumR(mc,ws,addDays(ws,6)),mC=sumR(mc,ms,'9999'),mS=sumR(perDay(MY,now,RS.ioda),ms,'9999');   // mS = IODA month playtime
+  $('#tD').textContent=hm(dS);$('#tW').textContent=hm(wS);$('#tM').textContent=hm(mS0);
+  $('#tDc').textContent=cTxt(dC)+' Coins';$('#tWc').textContent=cTxt(wC)+' Coins';$('#tMc').textContent=cTxt(mC)+' Coins';
   $('#rwDate').textContent=longDate(now)+' · '+sTime(now,true)+' · Real Time';
-  $('#rwCoins').textContent=c2(coinsOf(dS));
+  $('#rwCoins').textContent=c2(coinsOf(dC));
   $('#rwBar').style.width=Math.min(100,dS/DAY_S*100)+'%';
   $('#rwHrs').textContent=durFmt(dS*1000)+' / 24h today';
   const need=iodaH()*3600,fr=Math.min(1,mS/need),tk=Math.min(IODA_TOKENS,mS/3600/HRS_PER_TOKEN),td=Math.floor(tk*10)/10,rdy=mS>=need;   // tokens are MONTHLY: they keep adding up and only reset on the 1st
@@ -1192,17 +1211,17 @@ function exportReport(){
     rows.forEach(r=>{const k=String(r.ign||'?').toLowerCase();(by[k]=by[k]||{name:r.ign,rows:[]}).rows.push(r)});
     TEAM.forEach(m=>{const k=String(m.username).toLowerCase();if(!by[k])by[k]={name:m.username,rows:[]}});
     const pdm={},tk={},today=ymdOf(now);
-    Object.keys(by).forEach(k=>pdm[k]=perDay(by[k].rows,now));
+    Object.keys(by).forEach(k=>pdm[k]=perDay(by[k].rows,now,RS.helper));
     for(let d=a;d<=b&&d<today;d=addDays(d,1)){   // Helper Tokens: finished days only. 1st=3, 2nd=2, 3rd=1
       Object.keys(pdm).map(k=>({k,s:pdm[k][d]||0,n:by[k].name})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s||String(x.n).localeCompare(String(y.n))).slice(0,3).forEach((x,i)=>{tk[x.k]=(tk[x.k]||0)+HT_AWARD[i]});
     }
     const list=Object.values(by).map(p=>{
-      const d=perDay(p.rows,now),sec=sumR(d,a,b);let io=0;   // IODA: one per month that reached the token goal (counted up to the end of this period)
-      for(let m0=a.slice(0,8)+'01';m0<=b;m0=nextM(m0)){const e=addDays(nextM(m0),-1);if(sumR(d,m0,e<b?e:b)>=need)io++}
-      return{name:p.name,sec,io,ht:tk[String(p.name).toLowerCase()]||0};
+      const d=perDay(p.rows,now,RS.time),sec=sumR(d,a,b),cs=sumR(perDay(p.rows,now,RS.coins),a,b),di=perDay(p.rows,now,RS.ioda);let io=0;   // IODA: one per month that reached the token goal (counted up to the end of this period)
+      for(let m0=a.slice(0,8)+'01';m0<=b;m0=nextM(m0)){const e=addDays(nextM(m0),-1);if(sumR(di,m0,e<b?e:b)>=need)io++}
+      return{name:p.name,sec,cs,io,ht:tk[String(p.name).toLowerCase()]||0};
     }).filter(p=>zero||p.sec>0).sort((x,y)=>String(x.name).localeCompare(String(y.name),undefined,{sensitivity:'base'}));
     items=list.map(p=>{
-      const body=['TOTAL PLAYTIME: '+dhms(p.sec),...(p.ht>0?['TOTAL HELPER TOKEN: '+p.ht]:[]),'TOTAL COINS: '+c2(coinsOf(p.sec))+' COINS','TOTAL IODA: '+p.io,'','DATE: '+lb,''].join('\n');
+      const body=['TOTAL PLAYTIME: '+dhms(p.sec),...(p.ht>0?['TOTAL HELPER TOKEN: '+p.ht]:[]),'TOTAL COINS: '+c2(coinsOf(p.cs))+' COINS','TOTAL IODA: '+p.io,'','DATE: '+lb,''].join('\n');
       return{name:p.name,body,md:'## '+p.name+'\n\n```\n'+body+'\n```'};
     });
     text=items.map(i=>i.md).join('\n\n');
@@ -1624,7 +1643,7 @@ $('#dpList').addEventListener('click',async e=>{
     onSave:async o=>{const {error}=await sb.rpc('support_da_mark',{p_user:m.user_id,p_role:m.role,p_reason:o.el.querySelector('#dpR').value.trim()||null});if(error)return error.message;toast(m.username+' marked as DA ✓','ok');load();return true}});
 });
 $('#xpBtn').onclick=exportReport;$('#teamQ').addEventListener('input',()=>renderTeam());
-$('#iClaim').onclick=()=>{const t=ymdOf(Date.now()),[Y,M]=t.split('-').map(Number),sec=sumR(perDay(MY,Date.now()),monthStart(t),'9999');
+$('#iClaim').onclick=()=>{const t=ymdOf(Date.now()),[Y,M]=t.split('-').map(Number),sec=sumR(perDay(MY,Date.now(),RS.ioda),monthStart(t),'9999');
   const tx=['IODA CLAIM','Player: '+ME.username,'Month: '+MN[M-1]+' '+Y,'Tokens: '+IODA_TOKENS+'/'+IODA_TOKENS,'Playtime: '+durFmt(sec*1000),'Coins: '+cTxt(sec)].join('\n');
   navigator.clipboard?navigator.clipboard.writeText(tx).then(()=>toast('Claim copied ✓ Send it to your Support Director','ok'),()=>toast('Could not copy.','bad')):toast('Could not copy.','bad')};
 $('#teamList').addEventListener('click',async e=>{const tg=e.target.closest('[data-tg]');if(tg){const k=tg.dataset.tg;TG.has(k)?TG.delete(k):TG.add(k);renderTeam();return}const r=e.target.closest('[data-dar]');if(r){const m=TEAM.find(x=>x.user_id===r.dataset.dar);if(!m||!(await confirmBox('Restore '+m.username+'?','Clears the DA so '+m.username+' can Time IN / OUT again as Support.','Restore')))return;const {error}=await sb.rpc('support_da_clear',{p_user:m.user_id});if(error)return toast(error.message,'bad');toast(m.username+' restored ✓','ok');load();return}const b=e.target.closest('[data-mg]');if(b)manage(b.dataset.mg)});
@@ -1665,9 +1684,27 @@ function drawChart(){
   const tips=S.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(v[i])}" r="9" fill="transparent"><title>${fd(x.d)}: ${RTM==='hrs'?Math.round(v[i]*10)/10+'h played':v[i]+' active player'+(v[i]===1?'':'s')}</title></circle>`).join('');
   box.innerHTML=`<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Support team activity chart"><defs><linearGradient id="rtG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--a1);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--a1);stop-opacity:0"/></linearGradient></defs>${grid}<path d="${ar}" fill="url(#rtG)"/><path class="ln" d="${ln}"/><circle class="dotl" cx="${X(S.length-1)}" cy="${Y(v[S.length-1])}" r="4.5"/>${xl}${tips}</svg>`;
 }
+async function cutLB(){   // Playtime reset: the server totals ignore it, so rebuild day/week/month from the shifts
+  if(!RW_OK)await loadRW();
+  if(!RS.time||!LB.length)return;
+  try{
+    const now=Date.now(),t=ymdOf(now),ws=weekStart(t),ms=monthStart(t),rows=await fetchRows(ws<ms?ws:ms,t),by={};
+    rows.forEach(r=>{const k=String(r.ign||'').toLowerCase();if(k)(by[k]=by[k]||[]).push(r)});
+    LB=LB.map(m=>{const d=perDay(by[String(m.username).toLowerCase()]||[],now,RS.time);return{...m,day_s:Math.min(DAY_S,d[t]||0),week_s:sumR(d,ws,addDays(ws,6)),month_s:sumR(d,ms,'9999')}});
+  }catch(e){}
+}
+async function cutSER(){
+  if(!RS.time||!SER.length)return;
+  try{
+    const now=Date.now(),t=ymdOf(now),rows=await fetchRows(addDays(t,-30),t),by={};
+    rows.forEach(r=>{const k=String(r.ign||'').toLowerCase();if(k)(by[k]=by[k]||[]).push(r)});
+    const pd=Object.keys(by).map(k=>perDay(by[k],now,RS.time));
+    SER=SER.map(x=>{let s=0,n=0;pd.forEach(d=>{const v=d[x.d]||0;if(v>0){s+=v;n++}});return{...x,secs:s,players:n}});
+  }catch(e){}
+}
 async function loadLB(){
-  try{const r=await sb.rpc('support_leaderboard');if(r.error){$('#lbRows').innerHTML='<div class="lbnote">Leaderboard is not available yet.</div>';return}LB=r.data||[];renderLB();renderHelper();renderRating();renderTeamDash();if(!loadLB.ann){loadLB.ann=1;loadHelper();loadLast();loadAnn();recordLocation().then(loadCountries)}}catch(e){}
-  if(Date.now()-lastSer>60000){lastSer=Date.now();try{const r=await sb.rpc('support_activity_series',{p_days:30});if(!r.error){SER=r.data||[];drawChart()}}catch(e){}}
+  try{const r=await sb.rpc('support_leaderboard');if(r.error){$('#lbRows').innerHTML='<div class="lbnote">Leaderboard is not available yet.</div>';return}LB=r.data||[];await cutLB();renderLB();renderHelper();renderRating();renderTeamDash();if(!loadLB.ann){loadLB.ann=1;loadHelper();loadLast();loadAnn();recordLocation().then(loadCountries)}}catch(e){}
+  if(Date.now()-lastSer>60000){lastSer=Date.now();try{const r=await sb.rpc('support_activity_series',{p_days:30});if(!r.error){SER=r.data||[];await cutSER();drawChart()}}catch(e){}}
 }
 /* ---------- last active ("ago"): from real Time IN / Time OUT timestamps ---------- */
 let LAST={};
@@ -1708,11 +1745,11 @@ const HT_AWARD=[3,2,1],HT_PL=['1st','2nd','3rd'];
 let HT={days:{},tot:{},y:null,yd:'',cur:''},HTV='day';
 async function loadHelper(){
   if(!sb||!ME)return;
-  const now=Date.now(),t=ymdOf(now),ms=monthStart(t),yd=addDays(t,-1),from=ms<yd?ms:yd;
+  const now=Date.now(),t=ymdOf(now),ms=monthStart(t),yd=addDays(t,-1),pms=monthStart(addDays(ms,-1)),from=pms;
   try{
     const rows=await fetchRows(from,t),by={};
     rows.forEach(r=>{const k=String(r.ign||'').toLowerCase();if(k)(by[k]=by[k]||{n:r.ign,r:[]}).r.push(r)});
-    const pd={};Object.keys(by).forEach(k=>pd[k]=perDay(by[k].r,now));
+    const pd={},pdR={};Object.keys(by).forEach(k=>{pd[k]=perDay(by[k].r,now,RS.helper);pdR[k]=perDay(by[k].r,now,RS.reward)});
     const days={},tot={};
     for(let d=from;d<t;d=addDays(d,1)){
       const rk=Object.keys(pd).map(k=>({k,n:by[k].n,s:pd[k][d]||0})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||String(a.n).localeCompare(String(b.n))).slice(0,3);
@@ -1721,6 +1758,7 @@ async function loadHelper(){
       if(d>=ms)rk.forEach((x,i)=>{tot[x.k]={n:x.n,t:((tot[x.k]||{}).t||0)+HT_AWARD[i]}});
     }
     HT={days,tot,y:days[yd]||null,yd,cur:t};
+    try{MR={pd:pdR,by,ms,pms,t};renderMonthly()}catch(e){console.warn('monthly',e)}
     renderHelper();helperCongrats();
   }catch(e){console.warn('helper',e)}
 }
@@ -1748,6 +1786,60 @@ function helperCongrats(){
     body:`<div class="htwin">${HT.y.map(x=>`<div class="w"><span class="av">${avIn(x.n)}</span><b>${pl[x.p-1]} · ${esc(x.n)}</b><span>+${x.t} Helper Token${x.t>1?'s':''}</span></div>`).join('')}</div>${mine?`<div class="rem" style="margin-top:12px"><svg class="i"><use href="#i-info"/></svg><span>You placed <b>${pl[mine.p-1]}</b> and earned <b>${mine.t} Helper Token${mine.t>1?'s':''}</b>. Great job!</span></div>`:''}`,
     onSave:()=>true});
 }
+/* ---------- Monthly Reward: Rank 1 of the month (hours, then coins, then whoever reached the total first) wins a $19.25 package. Others reset each month. Indicator only. ---------- */
+const MR_LABEL='Support1 record: Store Token Reward';
+let MR={pd:null,by:null,ms:'',pms:'',t:''},MRV='cur',MRD='';
+function mrBoard(a,b){
+  const {pd,by}=MR;if(!pd)return[];
+  return Object.keys(pd).map(k=>{let s=0,last='';Object.keys(pd[k]).sort().forEach(d=>{if(d>=a&&d<=b&&pd[k][d]>0){s+=pd[k][d];last=d}});return{k,n:by[k].n,s,last}})
+    .filter(x=>x.s>0).sort((x,y)=>y.s-x.s||coinsOf(y.s)-coinsOf(x.s)||(x.last<y.last?-1:x.last>y.last?1:0)||String(x.n).localeCompare(String(y.n)));
+}
+const mrName=ymd=>MN[+ymd.slice(5,7)-1]+' '+ymd.slice(0,4);
+function mrRow(x,i,me,crown){
+  return `<div class="htr${x.n.toLowerCase()===me?' me':''}"><span class="rk">${i===0&&crown?'\u2605':z2(i+1)}</span><span class="nm"><span class="av">${avIn(x.n)}</span><span class="t">${esc(x.n)}</span></span><span class="tk2">${hm(x.s)} \u00b7 ${cTxt(x.s)} coins</span></div>`;
+}
+function renderMonthly(){
+  const box=$('#mrRows');if(!box)return;$('#mrReset').hidden=!isOwn();if(!MR.pd)return;
+  const me=ME?String(ME.username).toLowerCase():'',sel=$('#mrDay'),note=$('#mrNote');let h='';
+  sel.hidden=MRV!=='day';
+  if(MRV==='cur'){
+    const b=mrBoard(MR.ms,MR.t).slice(0,10);
+    h=b.length?b.map((x,i)=>mrRow(x,i,me,true)).join(''):'<div class="lbnote">No playtime recorded this month yet.</div>';
+    note.textContent='';
+  }else if(MRV==='prev'){
+    const pe=addDays(MR.ms,-1),b=mrBoard(MR.pms,pe),w=b[0];
+    h=w?`<div class="mrwin"><div class="l">${esc(MR_LABEL)}</div><div class="w"><span class="av">${avIn(w.n)}</span><span>${esc(w.n)}</span></div><div class="d">${mrName(MR.pms)} \u00b7 ${hm(w.s)} \u00b7 ${cTxt(w.s)} coins</div><span class="p">$19.25 Package</span></div>`+b.slice(1,4).map((x,i)=>mrRow(x,i+1,me,false)).join(''):'<div class="lbnote">No Support record for '+mrName(MR.pms)+'.</div>';
+    note.textContent='';
+  }else{
+    const days=[];for(let d=MR.t;d>=MR.ms;d=addDays(d,-1))days.push(d);
+    if(!MRD||days.indexOf(MRD)<0)MRD=MR.t;
+    sel.innerHTML=days.map(d=>`<option value="${d}"${d===MRD?' selected':''}>${d}${d===MR.t?' (today, live)':''}</option>`).join('');
+    const b=Object.keys(MR.pd).map(k=>({n:MR.by[k].n,s:MR.pd[k][MRD]||0})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s||String(x.n).localeCompare(String(y.n))).slice(0,15);
+    h=b.length?b.map((x,i)=>mrRow(x,i,me,false)).join(''):'<div class="lbnote">Nobody played on this day.</div>';
+    note.textContent='';
+  }
+  box.innerHTML=h;
+}
+$('#mrTabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;MRV=b.dataset.v;$('#mrTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderMonthly()});
+$('#mrDay').addEventListener('change',e=>{MRD=e.target.value;renderMonthly()});
+$('#mrReset').addEventListener('click',()=>{
+  if(!isOwn())return;
+  const opts=[['coins','Coins','Coin totals (day, week, month)'],['ioda','IODA tokens','Monthly token progress'],['helper','Helper Tokens','Daily top 3 token totals'],['reward','Monthly Reward','Rank 1 standings and daily list'],['time','Playtime','Day / week / month hours, leaderboard, chart and player reports']];
+  const mo=modal({title:'Reset records',sub:'Pick what to reset. Everything counts from now on.',danger:true,save:'Reset selected',
+    body:'<div style="display:flex;flex-direction:column;gap:8px"><label class="chk" style="display:flex;gap:9px;align-items:center;padding-bottom:8px;border-bottom:1px solid var(--line,rgba(128,128,128,.25))"><input type="checkbox" id="rAll"><span><b>Reset all</b><br><small style="color:var(--muted)">Playtime, coins, IODA, Helper Tokens and Monthly Reward</small></span></label>'+opts.map(o=>`<label class="chk" style="display:flex;gap:9px;align-items:center"><input type="checkbox" data-k="${o[0]}"><span><b>${o[1]}</b><br><small style="color:var(--muted)">${o[2]}</small></span></label>`).join('')+'</div>',
+    onSave:async(api)=>{
+      const ks=[...api.el.querySelectorAll('input[data-k]:checked')].map(x=>x.dataset.k);
+      if(!ks.length)return 'Pick at least one.';
+      const rs={...(RW_RAW.resets||{})},now=Date.now();ks.forEach(k=>rs[k]=now);
+      const {error}=await sb.rpc('support_set_setting',{p_key:'support_rewards',p_value:{...RW_RAW,resets:rs}});
+      if(error)return error.message;
+      await loadRW();try{await loadMine();await loadHelper();lastSer=0;await loadLB()}catch(e){}
+      toast('Records reset \u2713','ok');return true;
+    }});
+  const boxes=[...mo.el.querySelectorAll('input[data-k]')],all=mo.el.querySelector('#rAll');
+  all.onchange=()=>boxes.forEach(b=>b.checked=all.checked);
+  boxes.forEach(b=>b.onchange=()=>{all.checked=boxes.every(x=>x.checked)});
+});
 $('#htTabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;HTV=b.dataset.v;$('#htTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderHelper()});
 setInterval(()=>{if(ME&&HT.cur&&ymdOf(Date.now())!==HT.cur)loadHelper()},15000);
 setInterval(()=>{if(ME&&!document.hidden)loadHelper()},300000);
