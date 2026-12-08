@@ -1969,7 +1969,7 @@ function rewardsForm(box,sec){
  const q=s=>box.querySelector(s), v=s=>+q(s).value||0;
  const up=()=>{const h=v('#rwHpt'),n=v('#rwNeed'),r=v('#rwCph');q('.rex').innerHTML=[['1 hour',r+' coins'],['24 hours (max / day)',Math.round(r*24*100)/100+' coins'],['IODA unlocks at',h*n+'h / month ('+h+'/'+n+')'],['Max coins / 31-day month',Math.round(r*744*100)/100]].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')};
  box.addEventListener('input',up); up();
- q('#rwSave').onclick=()=>{const o={coins_per_hour:v('#rwCph'),hours_per_token:v('#rwHpt'),tokens_needed:Math.round(v('#rwNeed')),item_id:String(Math.round(v('#rwItem')))},m=sec.querySelector('.sm');
+ q('#rwSave').onclick=()=>{const o={coins_per_hour:v('#rwCph'),hours_per_token:v('#rwHpt'),tokens_needed:Math.round(v('#rwNeed')),item_id:String(Math.round(v('#rwItem')))},m=sec.querySelector('.sm');if(c.resets)o.resets=c.resets;
   if(!(o.coins_per_hour>=0&&o.coins_per_hour<=100000)){m.textContent='Coins per hour must be 0 or more.';return}
   if(!(+o.item_id>0)){m.textContent='Enter the IODA Item ID.';return}
   if(!(o.hours_per_token>0&&o.tokens_needed>=1&&o.tokens_needed<=30)){m.textContent='Hours per token must be above 0 and tokens needed 1 to 30.';return}
