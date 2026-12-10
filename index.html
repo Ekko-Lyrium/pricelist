@@ -733,6 +733,7 @@ const CATS = [
 
 CATS.find(c=>c.name==='Classes').products[0].upg='class';
 CATS.find(c=>c.name==='Packages').products.find(p=>p.name==='Personal Package').upg='pkg';
+const upLimit=k=>{const n=Math.floor(+((PR.upgrade_limit||{})[k]));return n>0?n:0};   // max upgrades per order (0 = unlimited), set in Staff Panel > Class / Package upgrade
 const UPG={
  class:{name:'Custom Class Upgrade',cat:'Classes',usd:0,details:['Upgrade your class to a higher tier'],options:[{type:'tier',label:'Upgrade to',choices:UPG_TIERS}]},
  pkg:{name:'Personal Package Upgrade',cat:'Packages',usd:0,details:['Upgrade boost for Weapon, Armor, Helm, Cape and Ground'],options:[{type:'select',label:'Weapon upgrade boost',choices:UP_W},...['Armor','Helm','Cape','Ground'].map(n=>({type:'select',label:n+' upgrade boost',choices:UP_P}))]}
@@ -1100,7 +1101,7 @@ function makeCard(p){
  UPD.push(upd);upd();
  if(p.preview){const b=document.createElement('button');b.className='btn';b.textContent='Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent='Reservations not open yet';b.disabled=true}el.append(b)}
  else{const b=document.createElement('button');b.className='btn';b.textContent='Add to Game';
-  b.onclick=()=>{cart.push({name:p.name,cat:p.cat,base:p,subs:sel()});count();SFX.add();akReact('happy');fly(b);showNote();toast(p.name+' added to your list ✓',true);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Game',900)};el.append(b)}
+  b.onclick=()=>{const uk=Object.keys(UPG).find(k=>UPG[k]===p);if(uk){const lm=upLimit(uk);if(lm&&cart.filter(l=>l.name===p.name).length>=lm){toast('Upgrade limit reached: max '+lm+'x '+p.name+' per order.');return}}cart.push({name:p.name,cat:p.cat,base:p,subs:sel()});count();SFX.add();akReact('happy');fly(b);showNote();toast(p.name+' added to your list ✓',true);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Game',900)};el.append(b)}
  if(p.upg){const u=document.createElement('button');u.type='button';u.className='btn upg';u.textContent='UPGRADE';if((PR.upgrade_lock||{})[p.upg]){u.disabled=true;u.textContent='🔒 UPGRADE LOCKED';u.title='Locked for now'}else u.onclick=()=>{SFX.click();upOpen(p.upg)};el.append(u)}
  return el;
 }
