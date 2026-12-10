@@ -724,6 +724,11 @@ const CATS = [
   {name:'Custom Private Map', usd:24.99, details:['Your own private map',_roomTxt], options:mapOpts()},
   {name:'Guild Headquarters', usd:24.99, details:['Headquarters for your guild',_roomTxt], options:mapOpts()}
  ]},
+ {name:'Membership', products:[
+  {name:'Starter Founder Package', usd:1.95,  preview:true, details:[]},
+  {name:'Epic Founder',            usd:11.25, preview:true, details:[]},
+  {name:'Legendary Founder',       usd:19.50, preview:true, details:[]}
+ ]},
  {name:'Store', products:[
   {name:'Limited Package', usd:19.99, preview:true, details:[]},
   {name:'Package', usd:19.99, preview:true, details:[]},
@@ -770,6 +775,16 @@ function upOpen(k){
 if(Array.isArray(CFG.store)){
  const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  CATS.find(c=>c.name==='Store').products=CFG.store.filter(x=>x&&x.name).map(x=>{
+  const d=x.date?new Date(x.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'', t=[d,x.tag].filter(Boolean).join(' · ');
+  const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
+  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t?hx(t):'',closed:x.reserve===false};
+ });
+}
+
+/* ---- Membership packages from the Staff Panel (label + Reserve button per package) ---- */
+if(Array.isArray(CFG.membership)){
+ const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ CATS.find(c=>c.name==='Membership').products=CFG.membership.filter(x=>x&&x.name).map(x=>{
   const d=x.date?new Date(x.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'', t=[d,x.tag].filter(Boolean).join(' · ');
   const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
   return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t?hx(t):'',closed:x.reserve===false};
@@ -1099,7 +1114,7 @@ function makeCard(p){
   }
  }
  UPD.push(upd);upd();
- if(p.preview){const b=document.createElement('button');b.className='btn';b.textContent='Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent='Reservations not open yet';b.disabled=true}el.append(b)}
+ if(p.preview){const b=document.createElement('button');b.className='btn';const _m=p.cat==='Membership';b.textContent=_m?'Purchase':'Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent=_m?'Purchase not open yet':'Reservations not open yet';b.disabled=true}el.append(b)}
  else{const b=document.createElement('button');b.className='btn';b.textContent='Add to Game';
   b.onclick=()=>{const uk=Object.keys(UPG).find(k=>UPG[k]===p);if(uk){const lm=upLimit(uk);if(lm&&cart.filter(l=>l.name===p.name).length>=lm){toast('Upgrade limit reached: max '+lm+'x '+p.name+' per order.');return}}cart.push({name:p.name,cat:p.cat,base:p,subs:sel()});count();SFX.add();akReact('happy');fly(b);showNote();toast(p.name+' added to your list ✓',true);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Game',900)};el.append(b)}
  if(p.upg){const u=document.createElement('button');u.type='button';u.className='btn upg';u.textContent='UPGRADE';if((PR.upgrade_lock||{})[p.upg]){u.disabled=true;u.textContent='🔒 UPGRADE LOCKED';u.title='Locked for now'}else u.onclick=()=>{SFX.click();upOpen(p.upg)};el.append(u)}
@@ -1488,7 +1503,7 @@ async function buildReceipt(R){
  /* ================= FRAME 1 ================= */
  newFrame();
  ls(5);T('LYRIUM AQ',F(800,78),'rgba(233,200,96,.65)',CMID+3,150+3,'center');T('LYRIUM AQ',F(800,78),CR,CMID,150,'center');ls(0);
- ls(7);T((R?'STORE RESERVATION':'PERSONAL ITEMS')+'  ·  OFFICIAL RECEIPT',F(600,21),BR,CMID,192,'center');ls(0);
+ ls(7);T((R?(R.cart&&R.cart[0]&&R.cart[0].cat==='Membership'?'MEMBERSHIP PURCHASE':'RESERVATION'):'PERSONAL ITEMS')+'  ·  OFFICIAL RECEIPT',F(600,21),BR,CMID,192,'center');ls(0);
  orn(218,CX0,CX1);
  T('Receipt No: '+no,L(600,19),BR,CX0,262);
  T(now.toLocaleString('en-US'),L(600,19),BR,CX1,262,'right');
@@ -1716,7 +1731,10 @@ function rvFill(){   // IGN + Discord come from the profile
 }
 function rvOpen(p){
  RV.p=p;RV.pay=null;rvKey='';
- $('#rvT').textContent='Reserve: '+p.name;$('#rvQty').value=1;
+ const _m=p.cat==='Membership',vb=_m?'purchase':'reserve';
+ $('#rvT').textContent=(_m?'Purchase: ':'Reserve: ')+p.name;$('#rvQty').value=1;
+ $('#rvQty').nextElementSibling.textContent='How many do you want to '+vb+'?';
+ $('#rv .how').innerHTML=_m?'<b>HOW TO PURCHASE:</b> <span>1. COPY LIST FORMAT</span> <span>2. CREATE A TICKET ON DISCORD</span> <span>3. PASTE THIS FORMAT TO PURCHASE</span>':'<b>HOW TO RESERVE:</b> <span>1. COPY LIST FORMAT</span> <span>2. CREATE A TICKET ON DISCORD</span> <span>3. PASTE THIS FORMAT TO RESERVE</span>';
  [...$('#rvPay').children].forEach(b=>b.classList.remove('sel'));
  $('#rvDis').href=LINKS.discord;$('#rvTik').href=LINKS.ticket;
  rvFill();rvRender();$('#rv').hidden=false;document.body.style.overflow='hidden';$('#rvIgn').focus();
@@ -1754,12 +1772,12 @@ $('#rvPrint').onclick=async()=>{
  if(!rvValid())return; rvSave();
  const btn=$('#rvPrint');btn.disabled=true;
  try{
-  const d=rvData(),R={cart:[{name:d.item+' x'+d.qty,cat:'Store',base:{usd:d.unit*d.qty},subs:[]}],
-   fields:[['IGN',d.ign,2],['USERNAME',window.LYR_ACC.username||'-',1],['DISCORD',d.discord,2],['PAYMENT',d.pay,1],['QUANTITY',String(d.qty),1],['STATUS','Reserved',1]]};
+  const d=rvData(),R={cart:[{name:d.item+' x'+d.qty,cat:(RV.p&&RV.p.cat)||'Store',base:{usd:d.unit*d.qty},subs:[]}],
+   fields:[['IGN',d.ign,2],['USERNAME',window.LYR_ACC.username||'-',1],['DISCORD',d.discord,2],['PAYMENT',d.pay,1],['QUANTITY',String(d.qty),1],['STATUS',(RV.p&&RV.p.cat==='Membership')?'Purchase':'Reserved',1]]};
   const cv=stitchPNG(await buildReceipt(R));
   const blob=await new Promise((ok,no)=>cv.toBlob(bl=>bl?ok(bl):no(new Error('png')),'image/png'));
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download='Lyrium-Reserve-'+(d.ign.replace(/[^A-Za-z0-9_-]/g,'')||'order')+'.png';
+  a.href=u;a.download=(RV.p&&RV.p.cat==='Membership'?'Lyrium-Purchase-':'Lyrium-Reserve-')+(d.ign.replace(/[^A-Za-z0-9_-]/g,'')||'order')+'.png';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   toast('Receipt downloaded!',true);
  }catch(e){toast('Could not make the receipt. Please try again.')}
