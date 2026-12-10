@@ -756,6 +756,9 @@ function upOpen(k){
 /* ---- staff rules from the Staff Panel: availability, allowed orders, discount, automatic subtitles ---- */
 (function(){
  const R=CFG.staff_rules; if(!R)return; const ALL=['Items','Classes','Packages','Maps'];
+ /* ".swf file" option: its own discount (Staff Status > .swf discount), separate from the staff discounts */
+ const _sw=R.SWF, _so=STAFF.find(x=>x.swf);
+ if(_sw&&_so){_so.disc=_sw.disc?1:0; _so.pct=(_sw.pct==null||_sw.pct==='')?null:Math.min(90,Math.max(0,+_sw.pct))/100}
  STAFF.forEach(s=>{const r=R[s.name]; if(!r)return;
   const al=(r.allow||ALL).filter(c=>ALL.includes(c));
   s.off=!!r.off; s.offNote=''; s.disc=r.disc?1:0; s.pct=(r.pct==null||r.pct==='')?null:Math.min(90,Math.max(0,+r.pct))/100; s.allow=al; delete s.needs; delete s.deny;
