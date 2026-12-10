@@ -1810,6 +1810,8 @@ const DF=[{k:'active',t:'switch',l:'Discount'},{k:'pct',t:'number',l:'Default di
 const autoSub=a=>a.length>=4?'All orders':a.length?a.join(' · ')+' only':'No orders';
 function staffForm(box,sec){
  const d={...D_DISC,...CFGS.discount}, R=CFGS.staff_rules||{}, OWN=isOwner();
+  const SW=R.SWF||{};
+  const swfCard=()=>`<div class="scard swf" style="--rc:var(--p-ayatsuru)"><div class="hd"><div class="av2">S</div><div><b>I already have a .swf file</b><small>Own discount, separate from the staff discounts</small></div></div><div class="srowh"><div class="fx"><label>Discount</label><button type="button" class="sw2" role="switch" data-k="sdisc" aria-checked="${!!SW.disc}"><i></i></button></div><div class="fx"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="spct" value="${SW.pct==null?'':SW.pct}" placeholder="${d.pct} (default)"></div></div></div>`;
   const card=n=>{const r={...D_STAFF[n],...R[n]};
   const sw=(k,on)=>`<button type="button" class="sw2" role="switch" data-k="${k}" aria-checked="${on}"><i></i></button>`;
   return `<div class="scard" data-n="${n}" style="--rc:var(--p-${n.toLowerCase()})"><div class="hd"><div class="av2">${n[0]}</div><div><b>${n}</b><small class="auto"></small></div></div>
@@ -1819,14 +1821,17 @@ function staffForm(box,sec){
    <div class="fx"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="pct" value="${r.pct==null?'':r.pct}" placeholder="${d.pct} (default)"></div>`:''}
   </div>
   <div class="alw"><label>Allowed orders</label><div class="dchs">${CAT4.map(c=>`<button type="button" class="dch" data-c="${c}" aria-pressed="${(r.allow||CAT4).includes(c)}"><i></i>${c}</button>`).join('')}</div></div></div>`};
- box.innerHTML=(OWN?`<div class="offer"><div class="top"><div><b>Offer</b><div class="note" style="margin:2px 0 0">Applies to every staff whose discount is ON.</div></div></div><div class="fg">${DF.map(f=>fld(f,d[f.k])).join('')}</div></div>`:'')+SNAMES.map(card).join('')+`<div class="sbar"><span class="note" style="margin:0 auto 0 0">Subtitles and “locked” labels in the shop are made automatically.</span><button class="pbtn" data-save type="button">${mi('i-save')}Save changes</button></div>`;
+ box.innerHTML=(OWN?`<div class="offer"><div class="top"><div><b>Offer</b><div class="note" style="margin:2px 0 0">Applies to every staff whose discount is ON.</div></div></div><div class="fg">${DF.map(f=>fld(f,d[f.k])).join('')}</div></div>`:'')+SNAMES.map(card).join('')+(OWN?swfCard():'')+`<div class="sbar"><span class="note" style="margin:0 auto 0 0">Subtitles and “locked” labels in the shop are made automatically.</span><button class="pbtn" data-save type="button">${mi('i-save')}Save changes</button></div>`;
  const read=row=>({off:row.querySelector('[data-k=avail]').getAttribute('aria-checked')!=='true',disc:OWN?row.querySelector('[data-k=disc]').getAttribute('aria-checked')==='true':!!({...D_STAFF[row.dataset.n],...R[row.dataset.n]}).disc,pct:OWN?(row.querySelector('[data-k=pct]').value===''?null:Math.min(90,Math.max(0,+row.querySelector('[data-k=pct]').value||0))):({...D_STAFF[row.dataset.n],...R[row.dataset.n]}).pct,allow:[...row.querySelectorAll('.dch[aria-pressed=true]')].map(x=>x.dataset.c)});
  const upd=row=>{const r=read(row); row.classList.toggle('off',r.off);
   row.querySelector('.auto').textContent=r.off?'Not available':autoSub(r.allow);
   const pc=row.querySelector('[data-k=pct]'); if(pc)pc.disabled=!r.disc};
- box.querySelectorAll('.scard').forEach(row=>{upd(row);row.addEventListener('input',()=>upd(row))});
+ box.querySelectorAll('.scard:not(.swf)').forEach(row=>{upd(row);row.addEventListener('input',()=>upd(row))});
+ const sx=box.querySelector('.scard.swf'); if(sx){const f=()=>{sx.querySelector('[data-k=spct]').disabled=sx.querySelector('[data-k=sdisc]').getAttribute('aria-checked')!=='true'};f();sx.addEventListener('input',f)}
  box.querySelector('[data-save]').onclick=async()=>{
-  const st={}; box.querySelectorAll('.scard').forEach(r=>st[r.dataset.n]=read(r));
+  const st={}; box.querySelectorAll('.scard:not(.swf)').forEach(r=>st[r.dataset.n]=read(r));
+  if(sx){const pv=sx.querySelector('[data-k=spct]').value; st.SWF={disc:sx.querySelector('[data-k=sdisc]').getAttribute('aria-checked')==='true',pct:pv===''?null:Math.min(90,Math.max(0,+pv||0))}}
+  else if(R.SWF)st.SWF=R.SWF;
   if(OWN){const o=readForm(box.querySelector('.offer'),DF); o.pct=Math.min(90,Math.max(0,o.pct)); const a=await saveCfg('discount',o,sec); if(a!==true)return}
   await saveCfg('staff_rules',st,sec);
  };
