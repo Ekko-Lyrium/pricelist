@@ -559,7 +559,7 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
     <div class="grp"><span>Overview</span><button class="nv" data-v="dash" type="button"><svg><use href="#i-chart"/></svg>Dashboard</button></div>
     <div class="grp"><span>Players</span><button class="nv" data-v="p-list" type="button"><svg><use href="#i-users"/></svg>Player List</button><button class="nv" data-v="p-rank" type="button"><svg><use href="#i-trophy"/></svg>Rankings</button></div>
     <div class="grp"><span>Payouts</span><button class="nv o-only" data-v="owner" type="button"><svg><use href="#i-wallet"/></svg>Owner</button><button class="nv" data-v="team" type="button"><svg><use href="#i-users"/></svg>Staff Team</button></div>
-    <div class="grp"><span>Shop Settings</span><button class="nv" data-v="s-rate" type="button"><svg><use href="#i-coin"/></svg>Exchange rate</button><button class="nv" data-v="s-staff" type="button"><svg><use href="#i-shield"/></svg>Staff Status</button><button class="nv" data-v="s-calendar" type="button"><svg><use href="#i-cal"/></svg>Calendar events</button><button class="nv" data-v="s-store" type="button"><svg><use href="#i-gift"/></svg>Store packages</button></div>
+    <div class="grp"><span>Shop Settings</span><button class="nv" data-v="s-rate" type="button"><svg><use href="#i-coin"/></svg>Exchange rate</button><button class="nv" data-v="s-staff" type="button"><svg><use href="#i-shield"/></svg>Staff Status</button><button class="nv" data-v="s-calendar" type="button"><svg><use href="#i-cal"/></svg>Calendar events</button><button class="nv" data-v="s-store" type="button"><svg><use href="#i-gift"/></svg>Store packages</button><button class="nv" data-v="s-membership" type="button"><svg><use href="#i-gift"/></svg>Membership packages</button></div>
     <div class="grp o-only"><span>Pricing</span><button class="nv" data-v="s-pr-items" type="button"><svg><use href="#i-tag"/></svg>Item prices</button><button class="nv" data-v="s-pr-classes" type="button"><svg><use href="#i-shield"/></svg>Class prices</button><button class="nv" data-v="s-pr-packages" type="button"><svg><use href="#i-gift"/></svg>Package prices</button><button class="nv" data-v="s-pr-maps" type="button"><svg><use href="#i-map"/></svg>Map prices</button><button class="nv" data-v="s-pr-store" type="button"><svg><use href="#i-coin"/></svg>Store prices</button><button class="nv" data-v="s-pr-boosts" type="button"><svg><use href="#i-chart"/></svg>Boost prices</button></div>
     <div class="grp o-only"><span>Upgrade</span><button class="nv" data-v="s-up-classes" type="button"><svg><use href="#i-shield"/></svg>Class upgrade</button><button class="nv" data-v="s-up-pkg" type="button"><svg><use href="#i-gift"/></svg>Package upgrade</button></div>
     <div class="grp"><span>Support</span><button class="nv" data-v="s-suplogs" type="button"><svg><use href="#i-list"/></svg>Support Logs</button><button class="nv" data-v="s-support" type="button"><svg><use href="#i-users"/></svg>Support Access</button><button class="nv" data-v="s-rewards" type="button"><svg><use href="#i-coin"/></svg>Support Rewards</button><button class="nv" data-v="s-link" type="button"><svg><use href="#i-shield"/></svg>Support Link</button><button class="nv o-only" data-v="s-announce" type="button"><svg><use href="#i-alert"/></svg>Announcements</button><button class="nv o-only" data-v="live" type="button" title="Opens support.html with your Support Link key"><svg><use href="#i-map"/></svg>Open Support (live)</button></div>
@@ -1652,8 +1652,11 @@ async function repriceAll(oldR,newR){      // Owner: ₱ prices that were made f
  Object.keys(P).forEach(k=>{const g=P[k]; if(Array.isArray(g))g.forEach(b=>{if(fix(b))pc=true}); else if(g&&typeof g==='object')Object.keys(g).forEach(n=>{if(fix(g[n]))pc=true})});
  const S=Array.isArray(CFGS.store)?JSON.parse(JSON.stringify(CFGS.store)):null;
  if(S)S.forEach(x=>{if(fix(x))sc=true});
+ const MB=Array.isArray(CFGS.membership)?JSON.parse(JSON.stringify(CFGS.membership)):null; let mc=false;
+ if(MB)MB.forEach(x=>{if(fix(x))mc=true});
  if(pc){const {error}=await sb.rpc('set_site_config',{p_key:'prices',p_value:P}); if(error)return {moved:0,kept,error:error.message}; CFGS.prices=P}
  if(sc){const {error}=await sb.rpc('set_site_config',{p_key:'store',p_value:S}); if(error)return {moved:0,kept,error:error.message}; CFGS.store=S}
+ if(mc){const {error}=await sb.rpc('set_site_config',{p_key:'membership',p_value:MB}); if(error)return {moved:0,kept,error:error.message}; CFGS.membership=MB}
  return {moved,kept};
 }
 async function autoRateTick(manual){        // Owner only: fetch live rate, save it for everyone
@@ -1723,6 +1726,11 @@ const D_STORE=[
  {id:1,name:'Limited Package',usd:19.99,date:'2027-01-09',tag:'Ichigo Vasto Lorde',reserve:true},
  {id:2,name:'Permanent Package',usd:19.99,date:'',tag:'',reserve:true},
  {id:3,name:'Limited Boosted Weapon',usd:12.99,date:'',tag:'',reserve:true}];
+const D_MEMBERSHIP=[
+ {id:1,name:'Starter Founder Package',usd:1.95,date:'',tag:'',reserve:true},
+ {id:2,name:'Epic Founder',usd:11.25,date:'',tag:'',reserve:true},
+ {id:3,name:'Legendary Founder',usd:19.50,date:'',tag:'',reserve:true}];
+const mbRow=x=>stRow(x).replace(/Reserve (open|closed)/,'Purchase $1');
 const EV_TYPES=[['mt','Maintenance','#b23a2e'],['beta','Beta','#2f7a4b'],['class','Class','#7a3fb0'],['lbw','LBW','#c9741a'],['package','Package','#1f6fa8'],['limited','Limited (SS)','#c2185b']];
 const EMOJIS=['🛠','🔧','🧪','⚔','🗡','🛡','🏹','🪄','🔮','👑','🏆','🎁','🎉','🎊','🎄','🎅','⛄','❄','🦌','🔔','🕯','🎃','👻','🔥','⚡','✨','⭐','🌟','🌙','☀','🌈','💎','🪙','💰','🗺','📅','📢','📣','🔒','🔓','🚀','🎮','🎯','🐉','👹','🧙','🥷','🦸','❤','💜','💙','🍀','🌸','🍂','🚧','⏰','🎵','📦','🛒','🆕'];
 const mi=i=>`<svg><use href="#${i}"/></svg>`;
@@ -1845,7 +1853,7 @@ function listPage(box,sec,c){
  const vl=box.querySelector('.vl');
  const draw=()=>{ if(c.sort)L.sort(c.sort); box.querySelector('.cnt').textContent=L.length+' total';
   vl.innerHTML=L.map(x=>`<div class="vr"><span class="vid">#${x.id}</span><div class="vm">${c.row(x)}</div><div class="va"><button class="ibt" data-ed="${x.id}" title="Edit" aria-label="Edit #${x.id}">${mi('i-edit')}</button><button class="ibt dg" data-rm="${x.id}" title="Delete" aria-label="Delete #${x.id}">${mi('i-trash')}</button></div></div>`).join('')||'<p class="note">Nothing yet. Press the add button.</p>'};
- const commit=async()=>{const r=await saveCfg(c.key,L,sec); draw(); if(c.key==='store'&&r===true)setTimeout(()=>buildSettings(''),0); return r};
+ const commit=async()=>{const r=await saveCfg(c.key,L,sec); draw(); if((c.key==='store'||c.key==='membership')&&r===true)setTimeout(()=>buildSettings(''),0); return r};
  const edit=x=>modal({title:x?'Edit #'+x.id:c.add.replace('+ ',''),sub:c.sub,body:'<div class="fg">'+c.F.map(f=>fld(f,(x||c.blank)[f.k])).join('')+'</div>',save:x?'Save changes':'Add',
   onSave:async o=>{const r=readForm(o,c.F); if(!c.ok(r))return 'Please fill in the required fields.';
    if(x)Object.assign(x,r); else L.push({...r,id:Math.max(0,...L.map(y=>+y.id||0))+1}); return commit()},
@@ -1858,6 +1866,7 @@ function listPage(box,sec,c){
 }
 const EF=[{k:'type',t:'select',l:'Type',o:EV_TYPES},{k:'icon',t:'emoji',l:'Icon',full:1},{k:'title',l:'Title',full:1},{k:'start',t:'date',l:'Start date'},{k:'end',t:'date',l:'End date (optional)'},{k:'time',l:'Time (optional)',full:1},{k:'note',t:'area',l:'Description'},{k:'items',t:'area',l:'Bullet list (one per line, optional)'}];
 const STF=[{k:'name',l:'Package name',full:1},{k:'usd',t:'number',l:'Price (USD)'},{k:'php',t:'number',l:'Price (PHP)'},{k:'date',t:'date',l:'Release date (shows as a label)'},{k:'tag',l:'Label text (e.g. Ichigo Vasto Lorde)',full:1},{k:'reserve',t:'switch',l:'Reserve button',full:1}];
+const STM=STF.map(f=>f.k==='reserve'?{...f,l:'Purchase button'}:f);
 const evRow=x=>{const t=EV_TYPES.find(y=>y[0]===x.type)||EV_TYPES[0];return `<div class="rw"><b>${esc(x.icon)} ${esc(x.title)}</b><span class="chip2" style="--c:${t[2]}">${t[1]}</span></div><small>${fdate(x.start)}${x.end?' – '+fdate(x.end):''}${x.time?' · '+esc(x.time):''}</small>`};
 const stRow=x=>`<div class="rw"><b>${esc(x.name)}</b><span class="chip2" style="--c:${x.reserve===false?'var(--c-red)':'var(--c-green)'}">${x.reserve===false?'Reserve closed':'Reserve open'}</span></div><small>$${(+x.usd||0).toFixed(2)}${+x.php>0?' · ₱'+Math.round(+x.php).toLocaleString('en-US'):''}${x.date||x.tag?' · '+[fdate(x.date),esc(x.tag)].filter(Boolean).join(' · '):''}</small>`;
 
@@ -2230,7 +2239,8 @@ const SETS=[
  ['s-announce','Announcements','i-alert','Send a message to the whole Support Team. It pops up in support.html and stays in their inbox.',announceForm,true],
  ['s-payqr','Payment QR','i-gift','Upload your GCash / MariBank QR codes and set the account details clients see on the payment page.',payForm,true],
  ['s-calendar','Calendar events','i-cal','Events on the Release Calendar page. Tap the pencil to edit.',(b,s)=>listPage(b,s,{key:'events',def:D_EVENTS,F:EF,blank:{type:'beta',icon:'🎉',title:'',start:'',end:'',time:'',note:'',items:[]},add:'+ Add event',ok:x=>x.title&&x.start,sort:(a,c)=>a.start.localeCompare(c.start)||a.id-c.id,row:evRow})],
- ['s-store','Store packages','i-gift','Packages in the shop’s Store tab. Each has its own label and Reserve button.',(b,s)=>listPage(b,s,{key:'store',def:D_STORE,F:STF,blank:{name:'',usd:0,php:0,date:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:stRow})]
+ ['s-store','Store packages','i-gift','Packages in the shop’s Store tab. Each has its own label and Reserve button.',(b,s)=>listPage(b,s,{key:'store',def:D_STORE,F:STF,blank:{name:'',usd:0,php:0,date:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:stRow})],
+ ['s-membership','Membership packages','i-gift','Packages in the shop’s Membership tab (between Maps and Store). Each has its own price, label and Purchase button.',(b,s)=>listPage(b,s,{key:'membership',def:D_MEMBERSHIP,F:STM,blank:{name:'',usd:0,php:0,date:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:mbRow})]
 ];
 function buildSettings(warn,only){
  const wrap=document.querySelector('.wrap');
