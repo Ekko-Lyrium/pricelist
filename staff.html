@@ -2165,6 +2165,11 @@ const withLock=(key,fn,what)=>(box,sec)=>{
  const on=!!((CFGS.prices||{}).upgrade_lock||{})[key], bar=document.createElement('div'); bar.className='autorow';
  bar.innerHTML=`<span><b>LOCK UPGRADE BUTTON</b><small>When ON, the UPGRADE button of ${what} shows as locked in the shop and nobody can open it.</small></span><button type="button" class="sw2" role="switch" aria-checked="${on}" aria-label="Lock the UPGRADE button"><i></i></button>`;
  box.parentNode.insertBefore(bar,box);
+ const lim=document.createElement('div'); lim.className='autorow';
+ const curL=+(((CFGS.prices||{}).upgrade_limit||{})[key])||0;
+ lim.innerHTML=`<span><b>MAX UPGRADES PER ORDER</b><small>How many times a player can add ${what} Upgrade in one order. 1 = once only, 3 = up to 3x, 5 = up to 5x. 0 or empty = unlimited.</small></span><input type="number" min="0" step="1" value="${curL||''}" placeholder="Unlimited" style="width:120px" aria-label="Max upgrades per order"><button class="pbtn" type="button">Save</button>`;
+ box.parentNode.insertBefore(lim,box);
+ lim.querySelector('button').onclick=()=>{const n=Math.max(0,Math.floor(+lim.querySelector('input').value||0)), all=JSON.parse(JSON.stringify(CFGS.prices||{})); all.upgrade_limit={...(all.upgrade_limit||{}),[key]:n}; saveCfg('prices',all,sec)};
  bar.querySelector('.sw2').addEventListener('input',e=>{const v=e.target.getAttribute('aria-checked')==='true', all=JSON.parse(JSON.stringify(CFGS.prices||{})); all.upgrade_lock={...(all.upgrade_lock||{}),[key]:v}; saveCfg('prices',all,sec)});
 };
 /* Boosts: add in steps of 5 (+5%, +10%, +15% …), each with its own USD + PHP price */
