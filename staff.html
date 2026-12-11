@@ -1288,6 +1288,10 @@ function rolesOf(p){
  return out;
 }
 const ROLE_LBL={owner:'Owner',staff:'Staff',director:'Support Director',support:'Support',player:'Player'};
+/* access levels (same numbers as auth.js): 1 Player · 20 Support · 30 Support Director · 50 Staff · 60 Owner */
+const ACCESS_LV=[[1,'Player','Can use the shop, profile and pay pages.'],[20,'Support','Opens support.html: Time in / out.'],[30,'Support Director','Support + view, approve and report. Cannot delete.'],[50,'Staff','Opens staff.html (Staff access).'],[60,'Owner','Full access to everything. Use with care.']];
+const LV_OF={owner:60,staff:50,director:30,support:20,player:1};
+const levelOf=p=>{const r=rolesOf(p);return Math.max(...r.map(x=>LV_OF[x]||1))};
 const roleChips=p=>rolesOf(p).map(r=>`<span class="rl rl-${r}">${ROLE_LBL[r]}</span>`).join('');
 async function loadPlayers(force){
  if(PLY_OK&&!force){plyRender();rkRender();return}
@@ -1338,7 +1342,7 @@ function plyRender(){
   const info=c?[c.ign?'IGN: '+esc(c.ign):'',c.discord?'Discord: '+esc(c.discord):'',isOwner()&&c.email?esc(c.email):'','Joined '+fmtDT(c.created_at),c.last_sign_in_at?'Last login '+fmtDT(c.last_sign_in_at):''].filter(Boolean).join(' · '):'No account (order only)';
   d.innerHTML=`<div class="top"><span>${flag(p.country)}${esc(p.name)} ${roleChips(p)}</span><span>${p.orders.length?(isOwner()?both(p.spent):''):'<small>No orders yet</small>'}</span></div>
    <small>${p.orders.length?p.orders.length+' order'+(p.orders.length===1?'':'s')+' '+['pending','approved','done'].map(s=>{const n=p.orders.filter(o=>o.status===s).length;return n?`<span class="chip st-${s}">${n} ${stLabel(s)}</span>`:''}).join(' ')+' · '+p.items+' item'+(p.items===1?'':'s')+' · last order '+fmtDT(p.last):'No orders yet'}</small>
-   <div class="pls"><div class="pr"><span>${info}</span></div><div class="pr"><span></span><span><a class="btn" href="profile.html?player=${encodeURIComponent(p.name)}" style="text-decoration:none;display:inline-block">View POV</a>${isOwner()&&c?` <button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button>`:''}</span></div>${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(stLabel(o.status))}</span></span><span>${isOwner()?'$'+(+o.total_usd).toFixed(2):''}</span></div>`).join('')}</div>`;
+   <div class="pls"><div class="pr"><span>${info}</span></div><div class="pr"><span></span><span><a class="btn" href="profile.html?player=${encodeURIComponent(p.name)}" style="text-decoration:none;display:inline-block">View POV</a>${isOwner()&&c?` <button class="btn" type="button" data-rpw="${esc(c.email||c.username||'')}" data-rpn="${esc(c.username||p.name)}">Reset password</button>`:''}${isOwner()&&c&&levelOf(p)<60?` <button class="btn" type="button" data-eac="${esc(c.email||c.username||'')}" data-ean="${esc(c.username||p.name)}" data-elv="${levelOf(p)}">Edit access</button>`:''}</span></div>${os.map(o=>`<div class="pr"><span>#${o.id} · ${fmtDT(o.created_at)} · <span class="chip st-${o.status}">${esc(stLabel(o.status))}</span></span><span>${isOwner()?'$'+(+o.total_usd).toFixed(2):''}</span></div>`).join('')}</div>`;
   list.append(d);
  });
 }
@@ -1360,6 +1364,19 @@ function rkRender(){
 }
 (function(){
  const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn)};
+ on('#plyList','click',e=>{const b=e.target.closest('[data-eac]'); if(!b||!isOwner())return; const id=b.dataset.eac,nm=b.dataset.ean,cur=+b.dataset.elv; let pick=cur;
+  modal({title:'Edit access',sub:'Choose the access level for <b>'+esc(nm)+'</b>. It takes effect the next time their page checks (within a minute) or when they sign in again.',
+   body:'<div class="dchs" id="eacL" style="flex-direction:column;align-items:stretch">'+ACCESS_LV.map(l=>`<button type="button" class="dch" data-lv="${l[0]}" aria-pressed="${l[0]===cur}" style="text-align:left"><i></i><span><b>${l[1]}</b><br><small>${l[2]}</small></span></button>`).join('')+'</div>',save:'Save access',
+   onSave:async o=>{
+    if(pick===cur)return 'That is already their access level.';
+    const to=ACCESS_LV.find(l=>l[0]===pick)[1];
+    if(pick===60&&!(await ask({title:'Make '+nm+' an Owner?',msg:'Owners can see and change everything, including money, accounts and other people’s access.',ok:'Make Owner',danger:true})))return 'Cancelled.';
+    if(cur>=50&&pick<50&&!(await ask({title:'Lower '+nm+'’s access?',msg:'They will no longer be able to open staff.html.',ok:'Change to '+to})))return 'Cancelled.';
+    const {error}=await sb.rpc('owner_set_access',{p_login:id,p_level:pick});
+    if(error)return /function|schema cache|could not find/i.test(error.message||'')?'Run supabase-owner-set-access.sql in Supabase first.':error.message;
+    toast(nm+' is now '+to+' ✓',true); loadPlayers(true); return true}});
+  const L=document.getElementById('eacL'); if(L)L.addEventListener('click',ev=>{const x=ev.target.closest('[data-lv]'); if(!x)return; pick=+x.dataset.lv; L.querySelectorAll('[data-lv]').forEach(y=>y.setAttribute('aria-pressed',String(y===x)))});
+ });
  on('#plyList','click',e=>{const b=e.target.closest('[data-rpw]'); if(!b||!isOwner())return; const id=b.dataset.rpw,nm=b.dataset.rpn;
   modal({title:'Reset password',sub:'Set a new password for '+esc(nm)+'. Give it to them, and they can sign in right away. The old password cannot be read.',body:'<div class="fg"><label class="of full">New password (min 6)<input type="text" id="rpw2" autocomplete="off" placeholder="New password"></label></div>',save:'Set password',
    onSave:async o=>{const p=o.querySelector('#rpw2').value; if(p.length<6)return 'Password must be at least 6 characters.'; const {error}=await sb.rpc('owner_reset_player_password',{p_login:id,p_password:p}); if(error)return error.message; toast('Password updated for '+nm+' ✓',true); return true}});
@@ -1367,7 +1384,7 @@ function rkRender(){
  on('#plySearch','input',plyRender);['#plyStat','#plySort'].forEach(x=>on(x,'change',plyRender));
  on('#plyRefresh','click',()=>loadPlayers(true)); on('#rkRefresh','click',()=>loadPlayers(true));
  ['#rkFrom','#rkTo','#rkStat'].forEach(x=>on(x,'change',rkRender));
- on('#plyList','click',e=>{if(window.getSelection&&String(getSelection()))return;const r=e.target.closest('.o.pl');if(r)r.classList.toggle('open')});
+ on('#plyList','click',e=>{if(e.target.closest('button,a'))return;if(window.getSelection&&String(getSelection()))return;const r=e.target.closest('.o.pl');if(r)r.classList.toggle('open')});
  on('#rkTabs','click',e=>{const b=e.target.closest('.dtab');if(!b)return;RKM=b.dataset.m;document.querySelectorAll('#rkTabs .dtab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));rkRender()});
 })();
 
