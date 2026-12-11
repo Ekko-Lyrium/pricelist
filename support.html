@@ -1607,6 +1607,7 @@ async function enter(){
    if(!last)touchAct(true)}
   let me=null,error=null;
   for(let k=0;k<3;k++){const r=await sb.rpc('support_me');me=r.data;error=r.error;if(!error)break;await new Promise(z=>setTimeout(z,900*(k+1)));try{await sb.auth.refreshSession()}catch(e){}}   // a short network hiccup must not look like a logout
+  if(!error&&!me){try{const j=await sb.rpc('lyrium_support_autojoin');if(!j.error){const r=await sb.rpc('support_me');if(!r.error)me=r.data}}catch(e){console.warn('autojoin',e)}}   // Support/Director access but no support row yet: create it now, no second sign-up
   if(error){console.warn('support_me',error);return bootFail('Could not reach the support system. Check your connection and try again.')}
   if(!me)return showAuth('This account does not have Support access. Sign in with a Support account or create one.');
   try{GL.to(78,'Loading your dashboard')}catch(e){}
