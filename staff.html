@@ -1283,7 +1283,7 @@ function rolesOf(p){
  if(lvl>=60||rl==='owner'||keys.includes('ekko'))out.push('owner');
  if((lvl>=50&&lvl<60)||rl==='staff'||keys.some(k=>SNAMES.some(n=>n.toLowerCase()===k&&k!=='ekko')))out.push('staff');
  const sr=keys.map(k=>SUPROLE.get(k)).find(Boolean);
- if(sr==='director')out.push('director'); else if(sr==='support')out.push('support');
+ if(sr==='director'||(!sr&&lvl>=30&&lvl<50))out.push('director'); else if(sr==='support'||(!sr&&lvl>=20&&lvl<30))out.push('support');
  if(!out.length)out.push('player');
  return out;
 }
@@ -1296,10 +1296,10 @@ const roleChips=p=>rolesOf(p).map(r=>`<span class="rl rl-${r}">${ROLE_LBL[r]}</s
 async function loadPlayers(force){
  if(PLY_OK&&!force){plyRender();rkRender();return}
  ['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Loading…</p>'});
- const [o,a,sr]=await Promise.all([sb.rpc('list_print_logs',{p_from:null,p_to:null}),sb.rpc('list_players'),sb.rpc('support_admin_list').then(r=>r,()=>({error:1}))]);
+ const [o,a,sr,am]=await Promise.all([sb.rpc('list_print_logs',{p_from:null,p_to:null}),sb.rpc('list_players'),sb.rpc('support_admin_list').then(r=>r,()=>({error:1})),sb.rpc('owner_access_map').then(r=>r,()=>({error:1}))]);
  SUPROLE=new Map(); if(sr&&!sr.error)(sr.data||[]).forEach(m=>{const k=String(m.username||'').trim().toLowerCase(); if(k)SUPROLE.set(k,m.role)});
  if(o.error){['#plyList','#rkList'].forEach(x=>{const e=$(x);if(e)e.innerHTML='<p class="note">Could not load players: '+esc(o.error.message)+'</p>'});return}
- PLY=(o.data||[]).map(l=>({id:l.seq,status:l.status||'pending',player_name:l.player_name,country:l.country,total_usd:l.total_usd,created_at:l.created_at,order_items:l.items||[]})).filter(x=>seen(x.status)); ACC=a.error?[]:(a.data||[]); ACC_ERR=a.error?a.error.message:'';
+ PLY=(o.data||[]).map(l=>({id:l.seq,status:l.status||'pending',player_name:l.player_name,country:l.country,total_usd:l.total_usd,created_at:l.created_at,order_items:l.items||[]})).filter(x=>seen(x.status)); ACC=a.error?[]:(a.data||[]); ACC_ERR=a.error?a.error.message:''; if(am&&!am.error){const LM=new Map((am.data||[]).map(x=>[x.user_id,+x.access])); ACC.forEach(x=>{if(LM.has(x.user_id))x.access_level=LM.get(x.user_id)})}
  PLY_OK=true;plyRender();rkRender();
 }
 function plyAgg(fromV,toV,st){
