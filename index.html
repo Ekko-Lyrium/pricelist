@@ -774,27 +774,23 @@ function upOpen(k){
 /* ---- Philippine time (Asia/Manila): release date/time label + live clock, Month/Day/Year with seconds ---- */
 const PH_TZ='Asia/Manila';
 const phNowTxt=()=>new Date().toLocaleString('en-US',{timeZone:PH_TZ,month:'2-digit',day:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+const MON_L=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function phRelease(d,t){
  if(!d)return '';
- const dp=d.split('-'), out=dp[1]+'/'+dp[2]+'/'+dp[0];
+ const dp=d.split('-'), out=MON_L[+dp[1]-1]+' '+(+dp[2])+', '+dp[0];
  if(!t)return out;
  const q=String(t).split(':'), h=+q[0]||0, p=n=>String(+n||0).padStart(2,'0');
  return out+' '+((h%12)||12)+':'+p(q[1])+':'+p(q[2])+' '+(h>=12?'PM':'AM')+' Server Time';
 }
-/* Server Time = Asia/Manila (UTC+8, no daylight saving). The release moment is date + time in Server Time. */
-const relMs=(d,t)=>{if(!d)return 0;const q=String(t||'00:00:00').split(':'),p=n=>String(+n||0).padStart(2,'0');return Date.parse(d+'T'+p(q[0])+':'+p(q[1])+':'+p(q[2])+'+08:00')||0};
-const RELS=[];
-const fmtLeft=ms=>{const s=Math.max(0,Math.floor(ms/1000)),z=n=>String(n).padStart(2,'0');return z(Math.floor(s/3600))+':'+z(Math.floor(s%3600/60))+':'+z(s%60)};
-const phLiveHtml=(x,verb)=>'<br><small style="opacity:.9"><b data-cd>'+'</b></small>';
+const phLiveHtml=()=>'';
 function relTick(){
  const n=Date.now();
  RELS.forEach(r=>{
   if(!r.b.isConnected)return;
   const left=r.t-n,open=left<=0;
-  if(r.cd)r.cd.textContent=open?(r.closed?'':'Now open!'):fmtLeft(left)+' Left to '+r.verb+'..';
   if(r.closed)return;
   r.b.disabled=!open;
-  r.b.textContent=open?(r.verb==='purchase'?'Purchase':'Reserve'):(r.verb==='purchase'?'Purchase locked':'Reserve locked');
+  r.b.textContent=open?(r.verb==='purchase'?'Purchase':'Reserve'):fmtLeft(left)+' left to unlock..';
  });
 }
 setInterval(relTick,1000);
