@@ -783,6 +783,10 @@ function phRelease(d,t){
  return out+' '+((h%12)||12)+':'+p(q[1])+':'+p(q[2])+' '+(h>=12?'PM':'AM')+' Server Time';
 }
 const phLiveHtml=()=>'';
+/* Server Time = Asia/Manila (UTC+8, no daylight saving). The release moment is date + time in Server Time. */
+const relMs=(d,t)=>{if(!d)return 0;const q=String(t||'00:00:00').split(':'),p=n=>String(+n||0).padStart(2,'0');return Date.parse(d+'T'+p(q[0])+':'+p(q[1])+':'+p(q[2])+'+08:00')||0};
+const RELS=[];
+const fmtLeft=ms=>{const s=Math.max(0,Math.floor(ms/1000)),z=n=>String(n).padStart(2,'0');return Math.floor(s/3600)+':'+z(Math.floor(s%3600/60))+':'+z(s%60)};
 function relTick(){
  const n=Date.now();
  RELS.forEach(r=>{
