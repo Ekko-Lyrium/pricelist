@@ -1755,6 +1755,11 @@ const mbRow=x=>stRow(x).replace(/Reserve (open|closed)/,'Purchase $1');
 const EV_TYPES=[['mt','Maintenance','#b23a2e'],['beta','Beta','#2f7a4b'],['class','Class','#7a3fb0'],['lbw','LBW','#c9741a'],['package','Package','#1f6fa8'],['limited','Limited (SS)','#c2185b']];
 const EMOJIS=['🛠','🔧','🧪','⚔','🗡','🛡','🏹','🪄','🔮','👑','🏆','🎁','🎉','🎊','🎄','🎅','⛄','❄','🦌','🔔','🕯','🎃','👻','🔥','⚡','✨','⭐','🌟','🌙','☀','🌈','💎','🪙','💰','🗺','📅','📢','📣','🔒','🔓','🚀','🎮','🎯','🐉','👹','🧙','🥷','🦸','❤','💜','💙','🍀','🌸','🍂','🚧','⏰','🎵','📦','🛒','🆕'];
 const mi=i=>`<svg><use href="#${i}"/></svg>`;
+const PH_TZ='Asia/Manila';
+const phNow=()=>new Date().toLocaleString('en-US',{timeZone:PH_TZ,month:'2-digit',day:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+const phRel=(d,t)=>{if(!d)return '';const [h,m,sec]=String(t||'00:00:00').split(':'),p=n=>String(n||0).padStart(2,'0'),dp=d.split('-');return dp[1]+'/'+dp[2]+'/'+dp[0]+(t?' '+((+h%12)||12)+':'+p(m)+':'+p(sec)+' '+(+h>=12?'PM':'AM')+' PH Time':'')};
+setInterval(()=>document.querySelectorAll('[data-phclk]').forEach(e=>e.textContent=phNow()+' PH Time'),1000);
+const phClock=()=>`<div class="phclk" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:var(--c-green);box-shadow:0 0 8px var(--c-green)"></span><span>Philippine time (live):</span><b data-phclk style="font-variant-numeric:tabular-nums">${phNow()} PH Time</b></div>`;
 const fdate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
 
 /* form helpers */
@@ -1764,7 +1769,7 @@ function fld(f,v){
  if(f.t==='emoji')return `<div class="of${c}">${L}<div class="emo"><button type="button" class="emb" data-k="${f.k}" data-v="${esc(v)}">${v||'Pick an emoji'}</button><div class="emg" hidden><button type="button" data-e="">None</button>${EMOJIS.map(e=>`<button type="button" data-e="${e}">${e}</button>`).join('')}</div></div></div>`;
  if(f.t==='select')return `<label class="of${c}">${L}<select data-k="${f.k}">${f.o.map(o=>`<option value="${o[0]}"${o[0]==v?' selected':''}>${o[1]}</option>`).join('')}</select></label>`;
  if(f.t==='area')return `<label class="of full">${L}<textarea data-k="${f.k}" rows="3">${esc(Array.isArray(v)?v.join('\n'):v)}</textarea></label>`;
- return `<label class="of${c}">${L}<input type="${f.t||'text'}" data-k="${f.k}" value="${esc(v)}"${f.t==='number'?' step="any" min="0"':''}${f.ph?` placeholder="${esc(f.ph)}"`:''}></label>`;
+ return `<label class="of${c}">${L}<input type="${f.t||'text'}" data-k="${f.k}" value="${esc(v)}"${f.t==='number'?' step="any" min="0"':''}${f.t==='time'?' step="1"':''}${f.ph?` placeholder="${esc(f.ph)}"`:''}></label>`;
 }
 function readForm(el,F){
  const o={}; F.forEach(f=>{const q=el.querySelector('[data-k="'+f.k+'"]');
@@ -1870,12 +1875,12 @@ function staffForm(box,sec){
 function listPage(box,sec,c){
  let L=(Array.isArray(CFGS[c.key])?CFGS[c.key]:c.def).map(x=>({...x}));
  let nid=Math.max(0,...L.map(x=>+x.id||0)); L.forEach(x=>{if(!x.id)x.id=++nid});
- box.innerHTML=`<div class="lh"><span class="cnt"></span><button class="pbtn" data-add type="button">${mi('i-plus')}${c.add}</button></div><div class="vl"></div>`;
+ box.innerHTML=(c.F.some(f=>f.k==='time')?phClock():'')+`<div class="lh"><span class="cnt"></span><button class="pbtn" data-add type="button">${mi('i-plus')}${c.add}</button></div><div class="vl"></div>`;
  const vl=box.querySelector('.vl');
  const draw=()=>{ if(c.sort)L.sort(c.sort); box.querySelector('.cnt').textContent=L.length+' total';
   vl.innerHTML=L.map(x=>`<div class="vr"><span class="vid">#${x.id}</span><div class="vm">${c.row(x)}</div><div class="va"><button class="ibt" data-ed="${x.id}" title="Edit" aria-label="Edit #${x.id}">${mi('i-edit')}</button><button class="ibt dg" data-rm="${x.id}" title="Delete" aria-label="Delete #${x.id}">${mi('i-trash')}</button></div></div>`).join('')||'<p class="note">Nothing yet. Press the add button.</p>'};
  const commit=async()=>{const r=await saveCfg(c.key,L,sec); draw(); if((c.key==='store'||c.key==='membership')&&r===true)setTimeout(()=>buildSettings(''),0); return r};
- const edit=x=>modal({title:x?'Edit #'+x.id:c.add.replace('+ ',''),sub:c.sub,body:'<div class="fg">'+c.F.map(f=>fld(f,(x||c.blank)[f.k])).join('')+'</div>',save:x?'Save changes':'Add',
+ const edit=x=>modal({title:x?'Edit #'+x.id:c.add.replace('+ ',''),sub:c.sub,body:(c.F.some(f=>f.k==='time')?phClock():'')+'<div class="fg">'+c.F.map(f=>fld(f,(x||c.blank)[f.k])).join('')+'</div>',save:x?'Save changes':'Add',
   onSave:async o=>{const r=readForm(o,c.F); if(!c.ok(r))return 'Please fill in the required fields.';
    if(x)Object.assign(x,r); else L.push({...r,id:Math.max(0,...L.map(y=>+y.id||0))+1}); return commit()},
   onDelete:x?async()=>{L=L.filter(y=>y!==x); return commit()}:null});
@@ -1886,10 +1891,10 @@ function listPage(box,sec,c){
  draw();
 }
 const EF=[{k:'type',t:'select',l:'Type',o:EV_TYPES},{k:'icon',t:'emoji',l:'Icon',full:1},{k:'title',l:'Title',full:1},{k:'start',t:'date',l:'Start date'},{k:'end',t:'date',l:'End date (optional)'},{k:'time',l:'Time (optional)',full:1},{k:'note',t:'area',l:'Description'},{k:'items',t:'area',l:'Bullet list (one per line, optional)'}];
-const STF=[{k:'name',l:'Package name',full:1},{k:'usd',t:'number',l:'Price (USD)'},{k:'php',t:'number',l:'Price (PHP)'},{k:'date',t:'date',l:'Release date (shows as a label)'},{k:'tag',l:'Label text (e.g. Ichigo Vasto Lorde)',full:1},{k:'reserve',t:'switch',l:'Reserve button',full:1}];
+const STF=[{k:'name',l:'Package name',full:1},{k:'usd',t:'number',l:'Price (USD)'},{k:'php',t:'number',l:'Price (PHP)'},{k:'date',t:'date',l:'Release date (shows as a label)'},{k:'time',t:'time',l:'Release time (Philippine time, with seconds)'},{k:'tag',l:'Label text (e.g. Ichigo Vasto Lorde)',full:1},{k:'reserve',t:'switch',l:'Reserve button',full:1}];
 const STM=STF.map(f=>f.k==='reserve'?{...f,l:'Purchase button'}:f);
 const evRow=x=>{const t=EV_TYPES.find(y=>y[0]===x.type)||EV_TYPES[0];return `<div class="rw"><b>${esc(x.icon)} ${esc(x.title)}</b><span class="chip2" style="--c:${t[2]}">${t[1]}</span></div><small>${fdate(x.start)}${x.end?' – '+fdate(x.end):''}${x.time?' · '+esc(x.time):''}</small>`};
-const stRow=x=>`<div class="rw"><b>${esc(x.name)}</b><span class="chip2" style="--c:${x.reserve===false?'var(--c-red)':'var(--c-green)'}">${x.reserve===false?'Reserve closed':'Reserve open'}</span></div><small>$${(+x.usd||0).toFixed(2)}${+x.php>0?' · ₱'+Math.round(+x.php).toLocaleString('en-US'):''}${x.date||x.tag?' · '+[fdate(x.date),esc(x.tag)].filter(Boolean).join(' · '):''}</small>`;
+const stRow=x=>`<div class="rw"><b>${esc(x.name)}</b><span class="chip2" style="--c:${x.reserve===false?'var(--c-red)':'var(--c-green)'}">${x.reserve===false?'Reserve closed':'Reserve open'}</span></div><small>$${(+x.usd||0).toFixed(2)}${+x.php>0?' · ₱'+Math.round(+x.php).toLocaleString('en-US'):''}${x.date||x.tag?' · '+[x.time?phRel(x.date,x.time):fdate(x.date),esc(x.tag)].filter(Boolean).join(' · '):''}</small>`;
 
 /* ---- Payment QR + account details (shown on pay.html) ---- */
 function payForm(box,sec){
@@ -2260,8 +2265,8 @@ const SETS=[
  ['s-announce','Announcements','i-alert','Send a message to the whole Support Team. It pops up in support.html and stays in their inbox.',announceForm,true],
  ['s-payqr','Payment QR','i-gift','Upload your GCash / MariBank QR codes and set the account details clients see on the payment page.',payForm,true],
  ['s-calendar','Calendar events','i-cal','Events on the Release Calendar page. Tap the pencil to edit.',(b,s)=>listPage(b,s,{key:'events',def:D_EVENTS,F:EF,blank:{type:'beta',icon:'🎉',title:'',start:'',end:'',time:'',note:'',items:[]},add:'+ Add event',ok:x=>x.title&&x.start,sort:(a,c)=>a.start.localeCompare(c.start)||a.id-c.id,row:evRow})],
- ['s-store','Store packages','i-gift','Packages in the shop’s Store tab. Each has its own label and Reserve button.',(b,s)=>listPage(b,s,{key:'store',def:D_STORE,F:STF,blank:{name:'',usd:0,php:0,date:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:stRow})],
- ['s-membership','Membership packages','i-gift','Packages in the shop’s Membership tab (between Maps and Store). Each has its own price, label and Purchase button.',(b,s)=>listPage(b,s,{key:'membership',def:D_MEMBERSHIP,F:STM,blank:{name:'',usd:0,php:0,date:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:mbRow})]
+ ['s-store','Store packages','i-gift','Packages in the shop’s Store tab. Each has its own label and Reserve button.',(b,s)=>listPage(b,s,{key:'store',def:D_STORE,F:STF,blank:{name:'',usd:0,php:0,date:'',time:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:stRow})],
+ ['s-membership','Membership packages','i-gift','Packages in the shop’s Membership tab (between Maps and Store). Each has its own price, label and Purchase button.',(b,s)=>listPage(b,s,{key:'membership',def:D_MEMBERSHIP,F:STM,blank:{name:'',usd:0,php:0,date:'',time:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:mbRow})]
 ];
 function buildSettings(warn,only){
  const wrap=document.querySelector('.wrap');
