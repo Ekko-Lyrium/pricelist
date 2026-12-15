@@ -370,6 +370,36 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
 #pcOv .pcl li ul.pcd li{padding:0;border:0;background:none;font-size:.78rem;color:#c9c9d2}
 #pcOv .pcl li ul.pcd li::before{content:'• ';color:#e8c15a}
 #pcOv .pcn{margin:0;color:#9a9aa4;font-size:.85rem;text-align:center;padding:10px}
+#pcOv .pcl li .pcm{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font:700 .62rem Lato,sans-serif;color:#ffe9a8;border:1px solid #a88c4a;vertical-align:1px}
+/* ---- Owner: manage Top Spenders (manual / private-chat orders = Custom Clients) ---- */
+#pbEd{display:block;margin:0 auto 8px;padding:5px 14px;border-radius:6px;border:1px solid var(--g2);background:#131315;color:#f0b640;font:700 .74rem Lato,sans-serif;cursor:pointer}
+#pbEd:hover{background:#1d1d20;color:#fff}
+#pbEd[hidden]{display:none}
+#bdOv .dlg{width:min(100%,640px)}
+#bdOv .bdn{margin:6px 0 0;font-size:.8rem;color:#b9b9bf;line-height:1.4}
+#bdOv .bdf{display:grid;grid-template-columns:1.2fr 1.6fr;gap:8px;margin-top:12px}
+#bdOv .bdf .row3{grid-column:1/-1;display:grid;grid-template-columns:1fr 110px 1fr;gap:8px}
+#bdOv label{display:flex;flex-direction:column;gap:3px;font:700 .74rem Lato,sans-serif;color:var(--gt)}
+#bdOv input,#bdOv select{width:100%;font:600 .9rem Lato,sans-serif;padding:8px 10px}
+#bdOv input[type=date]{background:#0b0b0d;color:var(--tx);border:1px solid #5a5a60;border-radius:6px;color-scheme:dark}
+#bdOv .bda{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+#bdOv .bda .btn{flex:1 1 160px}
+#bdOv .bdq{display:flex;gap:8px;align-items:center;margin-top:14px}
+#bdOv .bdq input{flex:1}
+#bdL{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#bdL .bdr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(#2e2e32,#18181b)}
+#bdL .bdr.ed{border-color:#f1cf72;box-shadow:0 0 0 1px #f1cf72}
+#bdL .bdr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:.88rem}
+#bdL .bdr span{min-width:0;font-size:.84rem;color:#d8d8db;overflow-wrap:anywhere}
+#bdL .bdr span small{display:block;color:#9a9aa4;font-size:.7rem}
+#bdL .bdr .am{text-align:right;font:800 .85rem Cinzel,Georgia,serif;color:#ffd96e;white-space:nowrap}
+#bdL .bdr .am small{display:block;font:400 .66rem Lato,sans-serif;color:#9a9aa4}
+#bdL .bdr .bb{display:flex;gap:4px}
+#bdL .bdr .rm{margin:0}
+#bdL .bdr .rm.sure{background:#8e0a08;border-color:#d9a441;color:#fff}
+#bdL .none{padding:10px;text-align:center;font-size:.85rem;color:#9a9aa4;border:1px dashed #4a4a4f;border-radius:8px}
+#bdOv .bdtot{display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid #3a3a3e;font:800 .95rem Cinzel,Georgia,serif;color:#ffd96e}
+@media(max-width:640px){#bdOv .bdf,#bdOv .bdf .row3{grid-template-columns:1fr}#bdL .bdr{grid-template-columns:1fr auto}#bdL .bdr span{grid-column:1/-1;grid-row:2}}
 </style>
 <div id="bg" aria-hidden="true">
  <div id="moon"></div>
@@ -467,8 +497,30 @@ body.on-cal #pb,body.ovopen #pb{display:none!important}
 <aside id="pb" aria-label="Players and their total spent" hidden>
  <h3>Players</h3>
  <p class="pbs">Top Spenders</p>
+ <button type="button" id="pbEd" hidden title="Add, edit or delete orders paid in private chat">&#9998; Manage spent</button>
  <ul id="pbl"><li class="none">Loading…</li></ul>
 </aside>
+
+<div class="ov" id="bdOv" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bdT">
+  <div class="dh"><h2 id="bdT">Manage spent</h2><button class="btn" id="bdX" type="button">Close</button></div>
+  <p class="bdn">For orders paid in private chat (not through the website). Each entry is added to that player's total on Top Spenders and in their My Records. This is the same list as <b>Staff Panel &gt; Custom Clients</b>, so it also counts in the Shared pool. Type the player name exactly as it shows on Top Spenders.</p>
+  <div class="bdf">
+   <label>Player name<input type="text" id="bdP" list="bdNames" maxlength="40" placeholder="Player name" autocomplete="off"></label>
+   <label>Item / order<input type="text" id="bdI" maxlength="80" placeholder="e.g. Custom Weapon +10% ALL" autocomplete="off"></label>
+   <div class="row3">
+    <label>Amount<input type="number" id="bdA" step="any" min="0" placeholder="0" inputmode="decimal"></label>
+    <label>Currency<select id="bdC"><option value="PHP">₱ PHP</option><option value="USD">$ USD</option></select></label>
+    <label>Date<input type="date" id="bdD"></label>
+   </div>
+   <div class="bda"><button class="btn gold" id="bdGo" type="button">+ Add to spent</button><button class="btn" id="bdNo" type="button" hidden>Cancel edit</button></div>
+  </div>
+  <datalist id="bdNames"></datalist>
+  <div class="bdq"><input type="text" id="bdS" placeholder="Filter by player name" autocomplete="off"><a class="btn" id="bdRec" hidden>Full records</a></div>
+  <div id="bdL"></div>
+  <div class="bdtot"><span id="bdTn"></span><span id="bdTv"></span></div>
+ </div>
+</div>
 
 <div class="ov" id="pcOv" hidden>
  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="pcT">
@@ -1683,7 +1735,7 @@ const STAFF_PAGE = 'staff.html';
 let sb=null;
 sb=window.LYR_SB||null;
 if(/[?&]denied=1/.test(location.search)){setTimeout(()=>toast('Your account does not have access to that page.'),600);history.replaceState(null,'',location.pathname)}
-LYR.guard(1).then(a=>{if(!a)return;LYR.bar(a);LYR_ACC.username=LYR.nameOf(a);LYR_ACC.ign=(LYR.ignOf&&LYR.ignOf(a))||'';LYR_ACC.discord=LYR.discordOf(a)||'';LYR_ACC.level=a.level;const dcn=$('#dcn');if(dcn&&LYR_ACC.discord){dcn.value=LYR_ACC.discord;dcn.readOnly=true;dcn.title='From your connected Discord (change it in My Records)';dcn.dispatchEvent(new Event('input',{bubbles:true}))}const pn=$('#pn');if(pn&&!pn.value){pn.value=LYR_ACC.username;pn.dispatchEvent(new Event('input',{bubbles:true}))}if(pn&&a.level<50){pn.readOnly=true;pn.title='Your account name (so your orders show in My Records)'}});   // not signed in -> Login.html
+LYR.guard(1).then(a=>{if(!a)return;LYR.bar(a);LYR_ACC.username=LYR.nameOf(a);LYR_ACC.ign=(LYR.ignOf&&LYR.ignOf(a))||'';LYR_ACC.discord=LYR.discordOf(a)||'';LYR_ACC.level=a.level;const dcn=$('#dcn');if(dcn&&LYR_ACC.discord){dcn.value=LYR_ACC.discord;dcn.readOnly=true;dcn.title='From your connected Discord (change it in My Records)';dcn.dispatchEvent(new Event('input',{bubbles:true}))}const pn=$('#pn');if(pn&&!pn.value){pn.value=LYR_ACC.username;pn.dispatchEvent(new Event('input',{bubbles:true}))}if(pn&&a.level<50){pn.readOnly=true;pn.title='Your account name (so your orders show in My Records)'}window.dispatchEvent(new Event('lyr:acc'))});   // not signed in -> Login.html
 
 /* ---- save the order (runs after Copy List Format / Print Receipt passes validation) ---- */
 let savedKey='';
@@ -1815,13 +1867,22 @@ $('#rvPrint').onclick=async()=>{
 };
 
 /* ---- PLAYERS BOARD: players + total spent (cancelled orders never count). Needs supabase-player-board.sql ---- */
+/* manual entries (Owner): orders paid in private chat. Same list as Staff Panel > Custom Clients (site_config "custom_sales"). */
+const CUS=()=>{try{const c=JSON.parse(localStorage.getItem('lyr-cfg'))||{};return Array.isArray(c.custom_sales)?c.custom_sales:[]}catch(e){return []}};
+const cusUsd=c=>c.cur==='USD'?(+c.amt||0):(+c.amt||0)/RATE;   // ₱ entries keep their exact peso amount
+const nmKey=s=>String(s||'').trim().toLowerCase();
+let BOARD_NAMES=[];
 async function loadBoard(){
  const box=$('#pb'),list=$('#pbl'); if(!box||!list)return;
  if(!sb){box.hidden=true;return}
  try{
-  const {data,error}=await sb.rpc('player_spend_board',{p_limit:15});
+  const {data,error}=await sb.rpc('player_spend_board',{p_limit:200});
   if(error)throw error;
-  const rows=data||[], me=String((window.LYR_ACC&&(LYR_ACC.ign||LYR_ACC.username))||'').toLowerCase(), me2=String((window.LYR_ACC&&LYR_ACC.username)||'').toLowerCase();
+  const M=new Map();
+  (data||[]).forEach(r=>{const k=nmKey(r.player_name); if(k)M.set(k,{...r,spent_usd:+r.spent_usd||0,orders:+r.orders||0})});
+  CUS().forEach(c=>{const k=nmKey(c.player); if(!k)return; const e=M.get(k)||{player_name:String(c.player).trim(),spent_usd:0,orders:0,avatar_url:''}; e.spent_usd+=cusUsd(c); e.orders++; M.set(k,e)});
+  BOARD_NAMES=[...M.values()].map(r=>r.player_name);
+  const rows=[...M.values()].filter(r=>r.spent_usd>0).sort((a,b)=>b.spent_usd-a.spent_usd).slice(0,15), me=String((window.LYR_ACC&&(LYR_ACC.ign||LYR_ACC.username))||'').toLowerCase(), me2=String((window.LYR_ACC&&LYR_ACC.username)||'').toLowerCase();
   const hx=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   box.hidden=false;
   list.innerHTML=rows.length?rows.map((r,i)=>{
@@ -1844,14 +1905,89 @@ async function loadBoard(){
    (data||[]).forEach(r=>{const n=String(r.item_name||'').trim(); if(!n||skip.test(n)||skip.test(r.category||''))return;
     const d=String(r.details||'').split('\n').map(x=>x.trim()).filter(x=>x&&!skip.test(x)), k=n+'|'+d.join('|'), e=m.get(k);
     if(e)e.c++; else m.set(k,{n,d,c:1})});
-   L.innerHTML=m.size?[...m.values()].map(x=>`<li><b>${hx(x.n)}</b>${x.c>1?`<small> ×${x.c}</small>`:''}${x.d.length?`<ul class="pcd">${x.d.map(t=>`<li>${hx(t)}</li>`).join('')}</ul>`:''}</li>`).join(''):'<li class="pcn">No paid purchases yet.</li>';
+   CUS().filter(c=>nmKey(c.player)===nmKey(name)).forEach(c=>{const n=String(c.item||'').trim(); if(!n)return; const k=n+'|#pc', e=m.get(k); if(e)e.c++; else m.set(k,{n,d:[],c:1,pc:1})});
+   L.innerHTML=m.size?[...m.values()].map(x=>`<li><b>${hx(x.n)}</b>${x.pc?'<span class="pcm">PRIVATE</span>':''}${x.c>1?`<small> ×${x.c}</small>`:''}${x.d.length?`<ul class="pcd">${x.d.map(t=>`<li>${hx(t)}</li>`).join('')}</ul>`:''}</li>`).join(''):'<li class="pcn">No paid purchases yet.</li>';
   }catch(e){console.warn(e);L.innerHTML='<li class="pcn">Could not load the list.</li>'}
  }
- const go=e=>{const li=e.target.closest('li[data-pn]'); if(!li)return; if(window.LYR_ACC&&LYR_ACC.level>=50){location.href='profile.html?player='+encodeURIComponent(li.dataset.pn);return}   // Staff / Owner: open the player's records
+ const go=e=>{const li=e.target.closest('li[data-pn]'); if(!li)return; if(window.LYR_ACC&&LYR_ACC.level>=60&&window.bdOpen){bdOpen(li.dataset.pn);return}   // Owner: edit this player's spent
+  if(window.LYR_ACC&&LYR_ACC.level>=50){location.href='profile.html?player='+encodeURIComponent(li.dataset.pn);return}   // Staff / Owner: open the player's records
   last=li; open(li.dataset.pn)};
  $('#pbl').addEventListener('click',go);
  $('#pbl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}});
  $('#pcX').onclick=close; ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+})();
+
+/* ---- MANAGE SPENT (Owner only): add / edit / delete orders paid in private chat ---- */
+(function(){
+ const ov=$('#bdOv'); if(!ov)return;
+ const hx=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ const fd=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?MON_L[+p[1]-1].slice(0,3)+' '+(+p[2])+', '+p[0]:d};
+ let edit=null,last=null;
+ const isOwner=()=>!!(window.LYR_ACC&&LYR_ACC.level>=60);
+ addEventListener('lyr:acc',()=>{$('#pbEd').hidden=!isOwner()});
+ function resetForm(keepPlayer){
+  edit=null; if(!keepPlayer)$('#bdP').value=''; $('#bdI').value='';$('#bdA').value='';$('#bdC').value='PHP';$('#bdD').value=today();
+  $('#bdGo').textContent='+ Add to spent';$('#bdNo').hidden=true;
+ }
+ function draw(){
+  const f=nmKey($('#bdS').value), all=CUS();
+  const rows=all.filter(c=>!f||nmKey(c.player).includes(f)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+  const exact=f&&rows.length&&rows.every(c=>nmKey(c.player)===f);
+  $('#bdRec').hidden=!f; $('#bdRec').href='profile.html?player='+encodeURIComponent($('#bdS').value.trim());
+  $('#bdNames').innerHTML=[...new Set([...BOARD_NAMES,...all.map(c=>String(c.player||'').trim())])].filter(Boolean).map(n=>`<option value="${hx(n)}">`).join('');
+  $('#bdL').innerHTML=rows.length?rows.map(c=>{const a={usd:cusUsd(c)};return `<div class="bdr${edit===c.id?' ed':''}"><b title="${hx(c.player)}">${hx(c.player)}</b><span>${hx(c.item)}<small>${hx(fd(c.date))} · ${c.cur==='USD'?'entered in $':'entered in ₱'}</small></span><span class="am">${usd(a)}<small>${peso(a)}</small></span><span class="bb"><button type="button" class="rm" data-e="${c.id}">Edit</button><button type="button" class="rm" data-d="${c.id}">Delete</button></span></div>`}).join('')
+   :`<div class="none">${all.length?'No entries for that name.':'No private-chat orders yet. Add one above.'}</div>`;
+  const t={usd:rows.reduce((s,c)=>s+cusUsd(c),0)};
+  $('#bdTn').textContent=(exact?rows[0].player+' · ':f?'Filtered · ':'All · ')+rows.length+' entr'+(rows.length===1?'y':'ies');
+  $('#bdTv').textContent=money(t);
+ }
+ async function fresh(){   // latest list from the server, so nothing the Staff Panel added gets overwritten
+  const r=await sb.rpc('get_site_config'); if(r.error)throw r.error;
+  const d=r.data||{}; localStorage.setItem('lyr-cfg',JSON.stringify(d)); return Array.isArray(d.custom_sales)?d.custom_sales:[];
+ }
+ async function save(change,okMsg){
+  const btns=ov.querySelectorAll('button');btns.forEach(b=>b.disabled=true);
+  try{
+   const list=change(await fresh());
+   const {error}=await sb.rpc('set_site_config',{p_key:'custom_sales',p_value:list}); if(error)throw error;
+   await fresh(); toast(okMsg,true); loadBoard(); return true;
+  }catch(e){toast('Could not save: '+(e.message||e)+(/permission|owner|denied/i.test(e.message||'')?' (Owner only)':''));return false}
+  finally{btns.forEach(b=>b.disabled=false);draw()}
+ }
+ $('#bdGo').onclick=async()=>{
+  const player=$('#bdP').value.trim().slice(0,40), item=$('#bdI').value.trim().slice(0,80), amt=Math.round((+$('#bdA').value||0)*100)/100, cur=$('#bdC').value==='USD'?'USD':'PHP', date=$('#bdD').value||today();
+  if(!player)return toast('Type the player name.');
+  if(!item)return toast('Type what they ordered.');
+  if(!(amt>0))return toast('Amount must be more than 0.');
+  const id=edit;
+  const ok=await save(id!=null?list=>list.map(c=>c.id===id?{...c,player,item,amt,cur,date}:c):list=>[...list,{id:Date.now(),player,item,amt,cur,date}],
+   id!=null?'Changes saved ✓':'Added to '+player+'\u2019s total spent ✓');
+  if(ok){resetForm(true);$('#bdS').value=player;draw();$('#bdI').focus()}
+ };
+ $('#bdNo').onclick=()=>{resetForm(true);draw()};
+ $('#bdS').addEventListener('input',draw);
+ $('#bdL').addEventListener('click',async e=>{
+  const eb=e.target.closest('[data-e]'),db=e.target.closest('[data-d]');
+  if(eb){const c=CUS().find(x=>String(x.id)===eb.dataset.e); if(!c)return; edit=c.id;
+   $('#bdP').value=c.player;$('#bdI').value=c.item;$('#bdA').value=c.amt;$('#bdC').value=c.cur==='USD'?'USD':'PHP';$('#bdD').value=c.date||today();
+   $('#bdGo').textContent='Save changes';$('#bdNo').hidden=false;draw();$('#bdA').focus();return}
+  if(db){
+   if(!db.classList.contains('sure')){db.classList.add('sure');db.textContent='Sure?';setTimeout(()=>{if(db.isConnected){db.classList.remove('sure');db.textContent='Delete'}},3000);return}
+   const id=db.dataset.d; if(edit!=null&&String(edit)===id)resetForm(true);
+   await save(list=>list.filter(c=>String(c.id)!==id),'Deleted ✓');
+  }
+ });
+ window.bdOpen=async name=>{
+  if(!isOwner())return;
+  last=document.activeElement; resetForm(); $('#bdS').value=name||''; if(name)$('#bdP').value=name;
+  draw(); ov.hidden=false; document.body.classList.add('ovopen'); (name?$('#bdI'):$('#bdP')).focus();
+  try{await fresh();draw()}catch(e){}
+ };
+ const close=()=>{ov.hidden=true;document.body.classList.remove('ovopen');last&&last.focus&&last.focus()};
+ $('#pbEd').onclick=()=>bdOpen('');
+ $('#bdX').onclick=close; ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
 })();
 
