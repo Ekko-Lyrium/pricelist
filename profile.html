@@ -390,20 +390,35 @@ function list(){
   $('#list').innerHTML=rows.length?rows.map(r=>{
     const st=r.status||'pending',s=+r.subtotal_usd||0,t=+r.total_usd||0,dp=+r.discount_pct||0;
     const its=(r.items||[]).map(i=>`<li>${esc(i.name)} <small>${esc(i.category||'')}${(i.options||[]).length?' · '+i.options.map(o=>esc(o.t)).join(', '):''}</small> — ${usd(i.line_usd)}</li>`).join('');
-    return `<div class="rec"><div class="t"><b>#${esc(r.seq!=null?r.seq:r.id||'')} <span class="chip ${esc(st)}">${esc(LBL[st]||st)}</span></b><span>${usd(t)} · ${php(r.total_php)}</span></div>
-     <div class="m">${r.created_at?new Date(r.created_at).toLocaleString():''}${r.payment?' · '+esc(r.payment):''}</div>
+    return `<div class="rec"><div class="t"><b>${r.custom?'Private order':'#'+esc(r.seq!=null?r.seq:r.id||'')} <span class="chip ${esc(st)}">${esc(LBL[st]||st)}</span></b><span>${usd(t)} · ${php(r.total_php)}</span></div>
+     <div class="m">${r.created_at?(r.custom?new Date(r.created_at).toLocaleDateString():new Date(r.created_at).toLocaleString()):''}${r.payment?' · '+esc(r.payment):''}</div>
      ${its?`<ul>${its}</ul>`:''}
      <div class="tot2"><span>Subtotal ${usd(s)}</span>${dp?`<span>Discount ${dp}% <em>− ${usd(Math.max(0,s-t))}</em></span>`:''}<span>Total ${usd(t)}</span></div></div>`}).join('')
    :`<div class="empty">${REC.length?'No records in this filter.':'No purchase records yet.'}</div>`;
 }
 function paint(){stats();filters();list()}
 $('#flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){FLT=b.dataset.f;filters();list()}};
+/* orders paid in private chat, added by the Owner (shop > Top Spenders > Manage spent, or Staff Panel > Custom Clients) */
+async function privateOrders(name){
+  try{
+    const c=await sb.rpc('get_site_config'); if(c.error||!c.data)return [];
+    const rate=+c.data.rate>0?+c.data.rate:60, L=Array.isArray(c.data.custom_sales)?c.data.custom_sales:[];
+    const k=x=>String(x||'').trim().toLowerCase();
+    const names=(name?[name]:[LYR.nameOf(ME),ME&&ME.username,LYR.ignOf&&LYR.ignOf(ME)]).map(k).filter(Boolean);
+    return L.filter(x=>names.includes(k(x.player))).map(x=>{
+      const u=x.cur==='USD'?(+x.amt||0):(+x.amt||0)/rate, p=x.cur==='USD'?u*rate:(+x.amt||0);
+      return {custom:1,id:'p'+x.id,status:'done',subtotal_usd:u,total_usd:u,total_php:p,discount_pct:0,payment:'Private chat',
+        created_at:x.date?x.date+'T12:00:00':null,items:[{name:x.item,category:'Added by the Owner',options:[],line_usd:u}]};
+    });
+  }catch(e){return []}
+}
 async function load(name){
   if(name&&(!ME||ME.level<50))name=null;   // Player / Support: only their own records
   VIEW=name||null;$('#list').innerHTML='<div class="empty">Loading…</div>';
   const r=await sb.rpc('lyrium_records',{p_name:name||null});
   if(r.error){REC=[];paint();$('#list').innerHTML=`<div class="empty">${/function|schema cache|could not find/i.test(r.error.message||'')?'Run the new part of supabase-access.sql in Supabase first.':esc(r.error.message)}</div>`;return}
-  REC=r.data||[];FLT='all';
+  REC=(r.data||[]).concat(await privateOrders(name));FLT='all';
+  REC.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
   $('#recT').textContent=name?'Records of '+name:'My purchase records';
   $('#statNote').textContent=name?'Totals count this player\u2019s Paid / Done orders only.':'Totals count your orders that are Paid / Done only.';
   $('#lkMe').hidden=!name;paint();
