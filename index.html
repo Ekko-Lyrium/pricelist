@@ -779,18 +779,33 @@ function phRelease(d,t){
  const dp=d.split('-'), out=dp[1]+'/'+dp[2]+'/'+dp[0];
  if(!t)return out;
  const q=String(t).split(':'), h=+q[0]||0, p=n=>String(+n||0).padStart(2,'0');
- return out+' '+((h%12)||12)+':'+p(q[1])+':'+p(q[2])+' '+(h>=12?'PM':'AM')+' PH Time';
+ return out+' '+((h%12)||12)+':'+p(q[1])+':'+p(q[2])+' '+(h>=12?'PM':'AM')+' Server Time';
 }
-const phLiveHtml=()=>'<br><small style="opacity:.85">Philippine time now: <b data-phc>'+phNowTxt()+'</b></small>';
-setInterval(()=>{const s=phNowTxt();document.querySelectorAll('[data-phc]').forEach(e=>e.textContent=s)},1000);
+/* Server Time = Asia/Manila (UTC+8, no daylight saving). The release moment is date + time in Server Time. */
+const relMs=(d,t)=>{if(!d)return 0;const q=String(t||'00:00:00').split(':'),p=n=>String(+n||0).padStart(2,'0');return Date.parse(d+'T'+p(q[0])+':'+p(q[1])+':'+p(q[2])+'+08:00')||0};
+const RELS=[];
+const fmtLeft=ms=>{const s=Math.max(0,Math.floor(ms/1000)),z=n=>String(n).padStart(2,'0');return z(Math.floor(s/3600))+':'+z(Math.floor(s%3600/60))+':'+z(s%60)};
+const phLiveHtml=(x,verb)=>'<br><small style="opacity:.9"><b data-cd>'+'</b></small>';
+function relTick(){
+ const n=Date.now();
+ RELS.forEach(r=>{
+  if(!r.b.isConnected)return;
+  const left=r.t-n,open=left<=0;
+  if(r.cd)r.cd.textContent=open?(r.closed?'':'Now open!'):fmtLeft(left)+' Left to '+r.verb+'..';
+  if(r.closed)return;
+  r.b.disabled=!open;
+  r.b.textContent=open?(r.verb==='purchase'?'Purchase':'Reserve'):(r.verb==='purchase'?'Purchase locked':'Reserve locked');
+ });
+}
+setInterval(relTick,1000);
 
 /* ---- Store packages from the Staff Panel (label + Reserve button per package) ---- */
 if(Array.isArray(CFG.store)){
  const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  CATS.find(c=>c.name==='Store').products=CFG.store.filter(x=>x&&x.name).map(x=>{
-  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():'');
+  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():''), rel=relMs(x.date,x.time);
   const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
-  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,closed:x.reserve===false};
+  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,rel,closed:x.reserve===false};
  });
 }
 
@@ -798,9 +813,9 @@ if(Array.isArray(CFG.store)){
 if(Array.isArray(CFG.membership)){
  const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  CATS.find(c=>c.name==='Membership').products=CFG.membership.filter(x=>x&&x.name).map(x=>{
-  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():'');
+  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():''), rel=relMs(x.date,x.time);
   const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
-  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,closed:x.reserve===false};
+  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,rel,closed:x.reserve===false};
  });
 }
 
@@ -1127,7 +1142,7 @@ function makeCard(p){
   }
  }
  UPD.push(upd);upd();
- if(p.preview){const b=document.createElement('button');b.className='btn';const _m=p.cat==='Membership';b.textContent=_m?'Purchase':'Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent=_m?'Purchase not open yet':'Reservations not open yet';b.disabled=true}el.append(b)}
+ if(p.preview){const b=document.createElement('button');b.className='btn';const _m=p.cat==='Membership';b.textContent=_m?'Purchase':'Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent=_m?'Purchase not open yet':'Reservations not open yet';b.disabled=true}el.append(b);if(p.rel){RELS.push({b,t:p.rel,closed:!!p.closed,verb:_m?'purchase':'reserve',cd:el.querySelector('[data-cd]')});relTick()}}
  else{const b=document.createElement('button');b.className='btn';b.textContent='Add to Game';
   b.onclick=()=>{const uk=Object.keys(UPG).find(k=>UPG[k]===p);if(uk){const lm=upLimit(uk);if(lm&&cart.filter(l=>l.name===p.name).length>=lm){toast('Upgrade limit reached: max '+lm+'x '+p.name+' per order.');return}}cart.push({name:p.name,cat:p.cat,base:p,subs:sel()});count();SFX.add();akReact('happy');fly(b);showNote();toast(p.name+' added to your list ✓',true);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Game',900)};el.append(b)}
  if(p.upg){const u=document.createElement('button');u.type='button';u.className='btn upg';u.textContent='UPGRADE';if((PR.upgrade_lock||{})[p.upg]){u.disabled=true;u.textContent='🔒 UPGRADE LOCKED';u.title='Locked for now'}else u.onclick=()=>{SFX.click();upOpen(p.upg)};el.append(u)}
