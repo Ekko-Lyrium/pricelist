@@ -1747,10 +1747,12 @@ const RV_PAY=['Gcash','PayPal','MariBank'];
 const RV={p:null,pay:null};
 let rvKey='';
 function rvData(){return {ign:$('#rvIgn').value.trim(),discord:$('#rvDc').value.trim(),pay:RV.pay,qty:Math.floor(+$('#rvQty').value)||0,item:RV.p?RV.p.name:'',unit:RV.p?RV.p.usd:0}}
-function rvText(){
+const svLong=ts=>new Date(ts).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})+' Server Time';
+function rvBody(){
  const T='```',d=rvData(),v=x=>x&&String(x).trim()?String(x).trim():'-';
  return `## Item:\n${T}${v(d.item)}${T}\n## IGN:\n${T}${v(d.ign)}${T}\n## Username:\n${T}${v(window.LYR_ACC.username)}${T}\n## Discord:\n${T}${v(d.discord)}${T}\n## MoP:\n${T}${v(d.pay)}${T}\n## QTY\n${T}${d.qty>0?d.qty:'-'}${T}`;
 }
+function rvText(at){const T='```';return rvBody()+`\n## Reserved at:\n${T}${svLong(at||Date.now())}${T}`}
 function rvRender(){const d=rvData();$('#rvTot').innerHTML=moneyH({usd:d.unit*Math.max(d.qty,0)});$('#rpv').innerHTML=renderPv(rvText())}
 function rvFill(){   // IGN + Discord come from the profile
  const A=window.LYR_ACC,ig=$('#rvIgn'),dc=$('#rvDc');
@@ -1784,7 +1786,7 @@ function rvValid(){
  return true;
 }
 async function rvSave(){
- if(!sb)return; const d=rvData(),key=rvText(); if(key===rvKey)return;      // no duplicates if they click twice
+ if(!sb)return; const d=rvData(),key=rvBody(); if(key===rvKey)return;      // no duplicates if they click twice
  try{
   const {error}=await sb.rpc('log_reservation',{p:{ign:d.ign,country:COUNTRY,discord:d.discord,payment:d.pay,item:d.item,qty:d.qty,unit_usd:d.unit,total_usd:Math.round(d.unit*d.qty*100)/100}});
   if(error)throw error; rvKey=key;
@@ -1792,7 +1794,7 @@ async function rvSave(){
 }
 $('#rvCopy').onclick=()=>{
  if(!rvValid())return; rvSave();
- const txt=rvText(),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),pngReminder('#rvPrint')),
+ const txt=rvText(Date.now()),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),pngReminder('#rvPrint')),
  fb=()=>{const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(e){toast('Could not copy. Please select the text and copy it yourself.')}t.remove()};
  navigator.clipboard?navigator.clipboard.writeText(txt).then(done,fb):fb();
 };
