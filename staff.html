@@ -1757,7 +1757,7 @@ const EMOJIS=['🛠','🔧','🧪','⚔','🗡','🛡','🏹','🪄','🔮','�
 const mi=i=>`<svg><use href="#${i}"/></svg>`;
 const PH_TZ='Asia/Manila';
 const phNow=()=>new Date().toLocaleString('en-US',{timeZone:PH_TZ,month:'2-digit',day:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
-const phRel=(d,t)=>{if(!d)return '';const [h,m,sec]=String(t||'00:00:00').split(':'),p=n=>String(n||0).padStart(2,'0'),dp=d.split('-');return dp[1]+'/'+dp[2]+'/'+dp[0]+(t?' '+((+h%12)||12)+':'+p(m)+':'+p(sec)+' '+(+h>=12?'PM':'AM')+' Server Time':'')};
+const phRel=(d,t)=>{if(!d)return '';const ML=['January','February','March','April','May','June','July','August','September','October','November','December'],[h,m,sec]=String(t||'00:00:00').split(':'),p=n=>String(+n||0).padStart(2,'0'),dp=d.split('-');return ML[+dp[1]-1]+' '+(+dp[2])+', '+dp[0]+(t?' '+((+h%12)||12)+':'+p(m)+':'+p(sec)+' '+(+h>=12?'PM':'AM')+' Server Time':'')};
 setInterval(()=>document.querySelectorAll('[data-phclk]').forEach(e=>e.textContent=phNow()+' Server Time'),1000);
 const phClock=()=>`<div class="phclk" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:var(--c-green);box-shadow:0 0 8px var(--c-green)"></span><span>Server Time (live):</span><b data-phclk style="font-variant-numeric:tabular-nums">${phNow()} Server Time</b></div>`;
 const fdate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
