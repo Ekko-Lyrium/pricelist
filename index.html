@@ -1950,17 +1950,25 @@ async function loadBoard(){
   edit=null; if(!keepPlayer)$('#bdP').value=''; $('#bdI').value='';$('#bdA').value='';$('#bdC').value='PHP';$('#bdD').value=today();
   $('#bdGo').textContent='+ Add to spent';$('#bdNo').hidden=true;
  }
- let WEB={k:'',rows:null,err:''},wt=0;
+ let WEB={k:'',rows:null,err:''},wt=0,RESC=null;
+ async function allRes(){   // every reservation (Store / Membership), kept for 1 minute
+  if(RESC&&Date.now()-RESC.t<60000)return RESC.d;
+  const r=await sb.rpc('list_reservations',{p_from:null,p_to:null}); if(r.error)throw r.error;
+  RESC={t:Date.now(),d:r.data||[]}; return RESC.d;
+ }
  /* what they bought on the website (Paid / Done orders), Owner sees prices */
  async function loadWeb(){
   const name=$('#bdS').value.trim(),k=nmKey(name);
   if(!k){WEB={k:'',rows:null,err:''};draw();return}
   if(WEB.k===k&&(WEB.rows||WEB.busy))return;
   WEB={k,rows:null,err:'',busy:1};draw();
-  let rows=[],err='';
-  try{const r=await sb.rpc('lyrium_records',{p_name:name}); if(r.error)throw r.error; rows=(r.data||[]).filter(o=>o.status==='done')}catch(e){err=e.message||String(e)}
+  let rows=[],err='',res=[],rerr='',wait=0;
+  const [a,b]=await Promise.allSettled([sb.rpc('lyrium_records',{p_name:name}),allRes()]);
+  if(a.status==='fulfilled'&&!a.value.error)rows=(a.value.data||[]).filter(o=>o.status==='done'); else err=(a.reason||a.value.error).message||'error';
+  if(b.status==='fulfilled'){const mine=b.value.filter(r=>nmKey(r.ign)===k); res=mine.filter(r=>r.status==='done'); wait=mine.filter(r=>['pending','approved'].includes(r.status||'pending')).length}
+  else rerr=(b.reason&&b.reason.message)||'error';
   if(nmKey($('#bdS').value)!==k)return;
-  WEB={k,rows,err};draw();
+  WEB={k,rows,err,res,rerr,wait};draw();
  }
  function draw(){
   const f=nmKey($('#bdS').value), all=CUS();
@@ -1977,17 +1985,23 @@ async function loadBoard(){
     :webItems.length?webItems.map(({o,i})=>{const opt=(i.options||[]).map(x=>x.t).filter(Boolean).join(' · '), a={usd:+i.line_usd||0};
       return `<div class="bdr web"><b title="${hx(i.name)}">${hx(i.name)}</b><span>${hx(i.category||'')}${opt?' · '+hx(opt):''}<small>${o.created_at?hx(new Date(o.created_at).toLocaleDateString()):''} · Order #${hx(o.seq!=null?o.seq:o.id||'')}${+o.discount_pct?' · '+(+o.discount_pct)+'% off the order':''}</small></span><span class="am">${usd(a)}<small>${peso(a)}</small></span><span class="src">Website</span></div>`}).join('')
     :'<div class="none">No paid website orders for this name.</div>';
+   h+=`<div class="bdh">Reservations &amp; purchases<small>Store / Membership · Paid / Done${web&&web.wait?' · '+web.wait+' more not paid yet (not counted)':''}</small></div>`;
+   h+=!web||web.busy?'<div class="none">Loading…</div>'
+    :web.rerr?`<div class="none">Could not load the reservations (${hx(web.rerr)}).</div>`
+    :(web.res||[]).length?web.res.map(r=>{const a={usd:+r.total_usd||0};
+      return `<div class="bdr web"><b title="${hx(r.item)}">${hx(r.item)} ×${+r.qty||1}</b><span>Reserved${r.payment?' · '+hx(r.payment):''}<small>${r.created_at?hx(new Date(r.created_at).toLocaleDateString()):''} · Reservation #${hx(r.id)}</small></span><span class="am">${usd(a)}<small>${peso(a)}</small></span><span class="src">Reserve</span></div>`}).join('')
+    :'<div class="none">No paid reservations for this name.</div>';
    h+=`<div class="bdh">Private chat<small>added by you · you can edit or delete these</small></div>`;
   }
   h+=rows.length?rows.map(c=>{const a={usd:cusUsd(c)};return `<div class="bdr${edit===c.id?' ed':''}"><b title="${hx(c.player)}">${hx(c.player)}</b><span>${hx(c.item)}<small>${hx(fd(c.date))} · ${c.cur==='USD'?'entered in $':'entered in ₱'}</small></span><span class="am">${usd(a)}<small>${peso(a)}</small></span><span class="bb"><button type="button" class="rm" data-e="${c.id}">Edit</button><button type="button" class="rm" data-d="${c.id}">Delete</button></span></div>`}).join('')
    :`<div class="none">${f?'No private-chat orders for this name yet. Add one above.':all.length?'No entries.':'No private-chat orders yet. Add one above.'}</div>`;
   if(!f)h+='<div class="none" style="margin-top:6px">Type or pick a player name in the filter to also see what they bought on the website.</div>';
   $('#bdL').innerHTML=h;
-  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=orders.reduce((s,o)=>s+(+o.total_usd||0),0);
+  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=orders.reduce((s,o)=>s+(+o.total_usd||0),0), rv=((web&&web.res)||[]).reduce((s,r)=>s+(+r.total_usd||0),0);
   const nm=(rows[0]&&nmKey(rows[0].player)===f&&rows[0].player)||$('#bdS').value.trim();
   if(f&&web&&web.rows){
    $('#bdTn').textContent=nm+' · total spent';
-   $('#bdTv').innerHTML=hx(money({usd:wv+pv}))+`<small>Website ${hx(money({usd:wv}))} · Private ${hx(money({usd:pv}))}</small>`;
+   $('#bdTv').innerHTML=hx(money({usd:wv+rv+pv}))+`<small>Website ${hx(money({usd:wv}))} · Reservations ${hx(money({usd:rv}))} · Private ${hx(money({usd:pv}))}</small>`;
   }else{
    $('#bdTn').textContent=(f?'Private · ':'All private · ')+rows.length+' entr'+(rows.length===1?'y':'ies');
    $('#bdTv').textContent=money({usd:pv});
@@ -2014,7 +2028,7 @@ async function loadBoard(){
   const id=edit;
   const ok=await save(id!=null?list=>list.map(c=>c.id===id?{...c,player,item,amt,cur,date}:c):list=>[...list,{id:Date.now(),player,item,amt,cur,date}],
    id!=null?'Changes saved ✓':'Added to '+player+'\u2019s total spent ✓');
-  if(ok){resetForm(true);$('#bdS').value=player;draw();loadWeb();$('#bdI').focus()}
+  if(ok){RESC=null;resetForm(true);$('#bdS').value=player;draw();loadWeb();$('#bdI').focus()}
  };
  $('#bdNo').onclick=()=>{resetForm(true);draw()};
  $('#bdS').addEventListener('input',()=>{draw();clearTimeout(wt);wt=setTimeout(loadWeb,450)});
