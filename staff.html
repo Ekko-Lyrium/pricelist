@@ -556,13 +556,23 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/></symbol>
 </svg>
 
+<style>
+/* Custom Clients page */
+.cus-h,.cus-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 120px 40px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cus-h{border-top:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-bottom:4px}
+.cus-r .pn{font-weight:600;overflow-wrap:anywhere}.cus-r .it{min-width:0;overflow-wrap:anywhere}.cus-r .it small{display:block;color:var(--muted)}
+.cus-r .am,.cus-h .am{text-align:right;font-variant-numeric:tabular-nums}.cus-r .am{font-weight:600}
+.cus-r .ibt{justify-self:end}
+.cus-sp{margin-top:18px}
+@media(max-width:640px){.cus-h{display:none}.cus-r{grid-template-columns:minmax(0,1fr) auto 40px}.cus-r .it{grid-column:1/2;grid-row:2}.cus-r .pn{grid-column:1/2}.cus-r .am{grid-row:1/3;grid-column:2}.cus-r .ibt{grid-row:1/3;grid-column:3}}
+</style>
 <aside class="side" id="side">
   <div class="brand">Lyrium AQ<small>Staff panel</small></div>
   <div class="sbedit o-only"><button type="button" class="sbe" id="sbEdit" aria-pressed="false" title="Drag the pages and groups to put them where you want"><svg><use href="#i-grip"/></svg><span>Arrange sidebar</span></button><button type="button" class="sbe" id="sbReset" hidden title="Back to the default order">Reset</button></div>
   <nav>
     <div class="grp"><span>Overview</span><button class="nv" data-v="dash" type="button"><svg><use href="#i-chart"/></svg>Dashboard</button></div>
     <div class="grp"><span>Players</span><button class="nv" data-v="p-list" type="button"><svg><use href="#i-users"/></svg>Player List</button><button class="nv" data-v="p-rank" type="button"><svg><use href="#i-trophy"/></svg>Rankings</button></div>
-    <div class="grp"><span>Payouts</span><button class="nv o-only" data-v="owner" type="button"><svg><use href="#i-wallet"/></svg>Owner</button><button class="nv" data-v="team" type="button"><svg><use href="#i-users"/></svg>Staff Team</button></div>
+    <div class="grp"><span>Payouts</span><button class="nv o-only" data-v="owner" type="button"><svg><use href="#i-wallet"/></svg>Owner</button><button class="nv" data-v="team" type="button"><svg><use href="#i-users"/></svg>Staff Team</button><button class="nv" data-v="s-custom" type="button"><svg><use href="#i-wallet"/></svg>Custom Clients</button></div>
     <div class="grp"><span>Shop Settings</span><button class="nv" data-v="s-rate" type="button"><svg><use href="#i-coin"/></svg>Exchange rate</button><button class="nv" data-v="s-staff" type="button"><svg><use href="#i-shield"/></svg>Staff Status</button><button class="nv" data-v="s-calendar" type="button"><svg><use href="#i-cal"/></svg>Calendar events</button><button class="nv" data-v="s-store" type="button"><svg><use href="#i-gift"/></svg>Store packages</button><button class="nv" data-v="s-membership" type="button"><svg><use href="#i-gift"/></svg>Membership packages</button></div>
     <div class="grp o-only"><span>Pricing</span><button class="nv" data-v="s-pr-items" type="button"><svg><use href="#i-tag"/></svg>Item prices</button><button class="nv" data-v="s-pr-classes" type="button"><svg><use href="#i-shield"/></svg>Class prices</button><button class="nv" data-v="s-pr-packages" type="button"><svg><use href="#i-gift"/></svg>Package prices</button><button class="nv" data-v="s-pr-maps" type="button"><svg><use href="#i-map"/></svg>Map prices</button><button class="nv" data-v="s-pr-store" type="button"><svg><use href="#i-coin"/></svg>Store prices</button><button class="nv" data-v="s-pr-boosts" type="button"><svg><use href="#i-chart"/></svg>Boost prices</button></div>
     <div class="grp o-only"><span>Upgrade</span><button class="nv" data-v="s-up-classes" type="button"><svg><use href="#i-shield"/></svg>Class upgrade</button><button class="nv" data-v="s-up-pkg" type="button"><svg><use href="#i-gift"/></svg>Package upgrade</button></div>
@@ -956,6 +966,10 @@ function approved(){            // lines from approved print logs, net of discou
   RES.filter(r=>counted(r.status)).forEach(r=>{
     const k='Store|'+r.item, g=pl.get(k)||{c:'Store',n:r.item,q:0,u:0};
     g.q+=+r.qty||0; g.u+=+r.total_usd||0; pl.set(k,g);
+  });
+  CUS().filter(cusRange()).forEach(c=>{   // custom clients (added by the Owner) go straight into the Shared pool
+    const nm=c.player+' — '+c.item, k='Custom clients|'+nm, g=pl.get(k)||{c:'Custom clients',n:nm,q:0,u:0};
+    g.q++; g.u+=cusUsd(c); pl.set(k,g);
   });
   const arr=m=>[...m.values()].sort((a,b)=>a.c.localeCompare(b.c)||a.n.localeCompare(b.n));
   return {ekko:arr(ek),pool:arr(pl)};
@@ -1559,6 +1573,7 @@ function monthly(){
   m.np+=p; m.no+=o;
  });
  HIST.res.filter(r=>counted(r.status)).forEach(r=>{const m=M[slot(r.created_at)]; if(!m)return; m.pool+=+r.total_usd||0; m.np++});
+ CUS().forEach(c=>{const m=M[slot(c.date+'T12:00:00')]; if(!m)return; m.pool+=cusUsd(c); m.np++});
  return M;
 }
 function splinePath(P){
@@ -1617,8 +1632,8 @@ function toast(m,ok){
  new MutationObserver(()=>{const t=m.textContent.trim(); if(t)toast(t,/downloaded|saved|✓/i.test(t)&&!/fail|could not/i.test(t))}).observe(m,{childList:true,characterData:true,subtree:true});
 })();
 /* live refresh: Staff access (and the Owner's Staff POV) re-read the logs every 15s so Approved / Paid/Done changes show up by themselves */
-setInterval(()=>{ if(document.hidden||typeof sb==='undefined'||!sb||PAGE==='s-paylogs')return; if(ROLE!=='owner'||POV){loadLogs(true);loadHistory()} },15000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sb&&(ROLE!=='owner'||POV)){loadLogs(true);loadHistory()} });
+setInterval(()=>{ if(document.hidden||typeof sb==='undefined'||!sb||PAGE==='s-paylogs')return; if(ROLE!=='owner'||POV){loadLogs(true);loadHistory();pullCustom()} },15000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sb&&(ROLE!=='owner'||POV)){loadLogs(true);loadHistory();pullCustom()} });
 
 /* ---------- confirm modal (replaces the browser's plain confirm box) ---------- */
 function ask({title,msg,ok='Confirm',danger=false}){
@@ -1819,6 +1834,7 @@ async function loadCfg(){
    else applySideOrder(null)}}
  buildSettings(error?'Could not load saved settings ('+error.message+'). Run supabase-setup.sql first. Showing defaults.':'');
  applyRate(); startRateTimers();
+ calc(); if(HIST)drawCharts();   // custom clients are now loaded
 }
 
 /* ---- Exchange rate ---- */
@@ -2272,6 +2288,7 @@ const SETS=[
  ['s-link','Support Link','i-shield','The only link that opens support.html. Every other way in shows Error: 404.',linkForm,false],
  ['s-announce','Announcements','i-alert','Send a message to the whole Support Team. It pops up in support.html and stays in their inbox.',announceForm,true],
  ['s-payqr','Payment QR','i-gift','Upload your GCash / MariBank QR codes and set the account details clients see on the payment page.',payForm,true],
+ ['s-custom','Custom Clients','i-wallet','Clients who do not order through the website. The Owner adds the player, what they ordered and the amount. Everything here is added to the Shared pool total automatically (for the date range set in Order Logs).',customForm],
  ['s-calendar','Calendar events','i-cal','Events on the Release Calendar page. Tap the pencil to edit.',(b,s)=>listPage(b,s,{key:'events',def:D_EVENTS,F:EF,blank:{type:'beta',icon:'🎉',title:'',start:'',end:'',time:'',note:'',items:[]},add:'+ Add event',ok:x=>x.title&&x.start,sort:(a,c)=>a.start.localeCompare(c.start)||a.id-c.id,row:evRow})],
  ['s-store','Store packages','i-gift','Packages in the shop’s Store tab. Each has its own label and Reserve button.',(b,s)=>listPage(b,s,{key:'store',def:D_STORE,F:STF,blank:{name:'',usd:0,php:0,date:'',time:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:stRow})],
  ['s-membership','Membership packages','i-gift','Packages in the shop’s Membership tab (between Maps and Store). Each has its own price, label and Purchase button.',(b,s)=>listPage(b,s,{key:'membership',def:D_MEMBERSHIP,F:STM,blank:{name:'',usd:0,php:0,date:'',time:'',tag:'',reserve:true},add:'+ Add package',ok:x=>x.name,row:mbRow})]
@@ -2290,6 +2307,65 @@ function buildSettings(warn,only){
  showPage(PAGE);
 }
 
+
+
+/* =====================================================================
+   CUSTOM CLIENTS: sales that did not come through the website.
+   The Owner adds them (Player name > Package / order > Amount). Saved in
+   site_config key "custom_sales" so Staff see the same list, and every entry
+   inside the date range is added to the Shared pool, charts and receipt.
+   ===================================================================== */
+function CUS(){try{return Array.isArray(CFGS.custom_sales)?CFGS.custom_sales:[]}catch(e){return []}}   // function declarations: calc() runs once before this point
+function cusUsd(c){return c.cur==='USD'?(+c.amt||0):(+c.amt||0)/(rate>0?rate:60)}   // ₱ entries keep their peso amount when the rate changes
+function cusRange(){const f=($('#plFrom')||{}).value||'',t=($('#plTo')||{}).value||'';return c=>(!f||c.date>=f)&&(!t||c.date<=t)}
+function customForm(b,sec){drawCustom(b,sec)}
+function drawCustom(b,sec){
+ sec=sec||document.querySelector('[data-sp="s-custom"]'); b=b||(sec&&sec.querySelector('.body')); if(!b)return;
+ const ow=isOwner(), all=CUS(), rows=all.filter(cusRange()).sort((x,y)=>String(y.date).localeCompare(String(x.date))||y.id-x.id), hid=all.length-rows.length;
+ const keep={}; b.querySelectorAll('[data-c]').forEach(i=>keep[i.dataset.c]=i.value);
+ const today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10), tot=rows.reduce((a,c)=>a+cusUsd(c),0);
+ b.innerHTML=(ow?`<div class="fg">
+   <label class="of">Player name<input type="text" data-c="player" maxlength="40" placeholder="Player name" value="${esc(keep.player||'')}"></label>
+   <label class="of">Package / order<input type="text" data-c="item" maxlength="80" placeholder="e.g. Permanent Package" value="${esc(keep.item||'')}"></label>
+   <label class="of">Amount<input type="number" data-c="amt" step="any" min="0" placeholder="0" value="${esc(keep.amt||'')}"></label>
+   <label class="of">Currency<select data-c="cur"><option value="PHP"${keep.cur==='PHP'||!keep.cur?' selected':''}>₱ PHP</option><option value="USD"${keep.cur==='USD'?' selected':''}>$ USD</option></select></label>
+   <label class="of">Date<input type="date" data-c="date" value="${esc(keep.date||today)}"></label>
+   <div class="of" style="justify-content:flex-end"><button class="pbtn" type="button" data-cadd>+ Add client</button></div>
+  </div>`:'')
+  +`<div class="cus-sp"><div class="cus-h"><span>Player name</span><span>Package / order</span><span class="am">Amount</span><span></span></div>`
+  +(rows.length?rows.map(c=>`<div class="cus-r"><span class="pn">${esc(c.player)}</span><span class="it">${esc(c.item)}<small>${esc(fdate(c.date))}</small></span><span class="am">${both(cusUsd(c))}</span>${ow?`<button class="ibt" type="button" data-cdel="${c.id}" aria-label="Delete ${esc(c.player)}" title="Delete">${mi('i-trash')}</button>`:'<span></span>'}</div>`).join(''):'<p class="note" style="margin:6px 0 0">No custom clients in this date range yet.</p>')
+  +`<div class="total"><span>Total · ${rows.length} client${rows.length===1?'':'s'}</span><b>${both(tot)}</b></div>`
+  +`<p class="note" style="margin:10px 0 0">${hid?hid+' more entr'+(hid===1?'y is':'ies are')+' outside the date range and not shown. ':''}This total is already inside the Shared pool.</p></div>`;
+}
+document.addEventListener('click',async e=>{
+ const sec=e.target.closest('[data-sp="s-custom"]'); if(!sec||!isOwner())return;
+ const add=e.target.closest('[data-cadd]'), del=e.target.closest('[data-cdel]');
+ if(add){
+  const v=k=>sec.querySelector('[data-c="'+k+'"]').value.trim(), player=v('player'), item=v('item'), amt=+v('amt'), cur=v('cur')==='USD'?'USD':'PHP', date=v('date');
+  const m=sec.querySelector('.sm');
+  if(!player||!item||!(amt>0)||!date){m.textContent='Fill in the player name, the package / order and an amount above 0.';toast(m.textContent);return}
+  add.disabled=true;
+  const r=await saveCfg('custom_sales',[...CUS(),{id:Date.now(),player,item,amt,cur,date}],sec);
+  add.disabled=false; if(r!==true)return;
+  sec.querySelectorAll('[data-c="player"],[data-c="item"],[data-c="amt"]').forEach(i=>i.value='');
+  const inR=cusRange()({date}); m.textContent=inR?'Added ✓ It is now in the Shared pool.':'Added ✓ Its date is outside the current date range, so it shows once that range includes it.';
+  calc(); if(HIST)drawCharts(); drawCustom(); toast(inR?'Custom client added to the Shared pool ✓':'Added ✓ (outside the current date range)',true); return;
+ }
+ if(del){
+  const c=CUS().find(x=>String(x.id)===del.dataset.cdel); if(!c)return;
+  if(!(await ask({title:'Delete '+c.player+'?',msg:'This removes “'+c.item+'” from the Shared pool. You can’t undo this.',ok:'Delete',danger:true})))return;
+  const r=await saveCfg('custom_sales',CUS().filter(x=>x!==c),sec); if(r!==true)return;
+  calc(); if(HIST)drawCharts(); drawCustom(); toast('Custom client deleted ✓',true);
+ }
+});
+['#plFrom','#plTo'].forEach(x=>{const el=$(x); if(el)el.addEventListener('change',()=>drawCustom())});
+async function pullCustom(){      // Staff (and Owner POV): pick up what the Owner added
+ if(typeof sb==='undefined'||!sb||document.hidden)return;
+ try{const {data,error}=await sb.rpc('get_site_config'); if(error||!data)return;
+  const n=Array.isArray(data.custom_sales)?data.custom_sales:[];
+  if(JSON.stringify(n)!==JSON.stringify(CUS())){CFGS.custom_sales=n; calc(); if(HIST)drawCharts(); drawCustom()}
+ }catch(e){}
+}
 
 /* =====================================================================
    PAYMENT LOGS (owner only): payments from pay.html, with receipt
