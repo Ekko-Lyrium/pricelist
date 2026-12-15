@@ -1464,6 +1464,14 @@ async function loadRes(silent){
  if(error){$('#rsList').innerHTML='<p class="note">Could not load reservations: '+esc(error.message)+'</p>';return}
  RES=data||[]; renderRes(); calc();
 }
+const svLong=ts=>new Date(ts).toLocaleString('en-US',{timeZone:'Asia/Manila',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})+' Server Time';
+function relInfo(r){   /* release time of the reserved item (from Store / Membership packages) vs when it was reserved */
+ const L=[].concat(Array.isArray(CFGS.store)?CFGS.store:D_STORE,Array.isArray(CFGS.membership)?CFGS.membership:D_MEMBERSHIP), it=L.find(x=>x&&x.name===r.item&&x.date);
+ if(!it)return '';
+ const q=String(it.time||'00:00:00').split(':'), p=n=>String(+n||0).padStart(2,'0'), ms=Date.parse(it.date+'T'+p(q[0])+':'+p(q[1])+':'+p(q[2])+'+08:00'); if(!ms)return '';
+ const diff=new Date(r.created_at).getTime()-ms, dur=svDur(Math.abs(diff));
+ return `<br><small>Release: ${esc(svLong(ms))} · ${diff>=0?`<b style="color:var(--c-green)">${dur} after release</b>`:`<b style="color:var(--bad)">${dur} BEFORE release</b>`}</small>`;
+}
 function renderRes(){
  const list=$('#rsList'); if(!list)return;
  const want=$('#rsStat').value, shown=RES.filter(r=>(want==='all'||r.status===want)&&seen(r.status));
@@ -1472,7 +1480,7 @@ function renderRes(){
  shown.forEach(r=>{
   const st=r.status||'pending', d=document.createElement('div'); d.className='o '+st;
   d.innerHTML=`<div class="top"><span>${flag(r.country)}${esc(r.ign)} <small>Reserved · #${r.id}</small></span><span>${both(+r.total_usd)}</span></div>
-   <small><span class="chip st-${st}">${viewLabel(st)}</span> ${new Date(r.created_at).toLocaleString()} · Discord: ${esc(r.discord)} · ${esc(r.payment)}</small>
+   <small><span class="chip st-${st}">${viewLabel(st)}</span> Reserved: <b>${esc(svLong(r.created_at))}</b> · Discord: ${esc(r.discord)} · ${esc(r.payment)}${relInfo(r)}</small>
    <ul><li>${esc(r.item)} — QTY ${+r.qty}</li></ul>
    ${actsFor('rs',r.id,st)}`;
   list.append(d);
