@@ -1757,9 +1757,9 @@ const EMOJIS=['🛠','🔧','🧪','⚔','🗡','🛡','🏹','🪄','🔮','�
 const mi=i=>`<svg><use href="#${i}"/></svg>`;
 const PH_TZ='Asia/Manila';
 const phNow=()=>new Date().toLocaleString('en-US',{timeZone:PH_TZ,month:'2-digit',day:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
-const phRel=(d,t)=>{if(!d)return '';const [h,m,sec]=String(t||'00:00:00').split(':'),p=n=>String(n||0).padStart(2,'0'),dp=d.split('-');return dp[1]+'/'+dp[2]+'/'+dp[0]+(t?' '+((+h%12)||12)+':'+p(m)+':'+p(sec)+' '+(+h>=12?'PM':'AM')+' PH Time':'')};
-setInterval(()=>document.querySelectorAll('[data-phclk]').forEach(e=>e.textContent=phNow()+' PH Time'),1000);
-const phClock=()=>`<div class="phclk" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:var(--c-green);box-shadow:0 0 8px var(--c-green)"></span><span>Philippine time (live):</span><b data-phclk style="font-variant-numeric:tabular-nums">${phNow()} PH Time</b></div>`;
+const phRel=(d,t)=>{if(!d)return '';const [h,m,sec]=String(t||'00:00:00').split(':'),p=n=>String(n||0).padStart(2,'0'),dp=d.split('-');return dp[1]+'/'+dp[2]+'/'+dp[0]+(t?' '+((+h%12)||12)+':'+p(m)+':'+p(sec)+' '+(+h>=12?'PM':'AM')+' Server Time':'')};
+setInterval(()=>document.querySelectorAll('[data-phclk]').forEach(e=>e.textContent=phNow()+' Server Time'),1000);
+const phClock=()=>`<div class="phclk" style="display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:var(--c-green);box-shadow:0 0 8px var(--c-green)"></span><span>Server Time (live):</span><b data-phclk style="font-variant-numeric:tabular-nums">${phNow()} Server Time</b></div>`;
 const fdate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
 
 /* form helpers */
@@ -1891,7 +1891,7 @@ function listPage(box,sec,c){
  draw();
 }
 const EF=[{k:'type',t:'select',l:'Type',o:EV_TYPES},{k:'icon',t:'emoji',l:'Icon',full:1},{k:'title',l:'Title',full:1},{k:'start',t:'date',l:'Start date'},{k:'end',t:'date',l:'End date (optional)'},{k:'time',l:'Time (optional)',full:1},{k:'note',t:'area',l:'Description'},{k:'items',t:'area',l:'Bullet list (one per line, optional)'}];
-const STF=[{k:'name',l:'Package name',full:1},{k:'usd',t:'number',l:'Price (USD)'},{k:'php',t:'number',l:'Price (PHP)'},{k:'date',t:'date',l:'Release date (shows as a label)'},{k:'time',t:'time',l:'Release time (Philippine time, with seconds)'},{k:'tag',l:'Label text (e.g. Ichigo Vasto Lorde)',full:1},{k:'reserve',t:'switch',l:'Reserve button',full:1}];
+const STF=[{k:'name',l:'Package name',full:1},{k:'usd',t:'number',l:'Price (USD)'},{k:'php',t:'number',l:'Price (PHP)'},{k:'date',t:'date',l:'Release date (shows as a label)'},{k:'time',t:'time',l:'Release time (Server Time, with seconds)'},{k:'tag',l:'Label text (e.g. Ichigo Vasto Lorde)',full:1},{k:'reserve',t:'switch',l:'Reserve button',full:1}];
 const STM=STF.map(f=>f.k==='reserve'?{...f,l:'Purchase button'}:f);
 const evRow=x=>{const t=EV_TYPES.find(y=>y[0]===x.type)||EV_TYPES[0];return `<div class="rw"><b>${esc(x.icon)} ${esc(x.title)}</b><span class="chip2" style="--c:${t[2]}">${t[1]}</span></div><small>${fdate(x.start)}${x.end?' – '+fdate(x.end):''}${x.time?' · '+esc(x.time):''}</small>`};
 const stRow=x=>`<div class="rw"><b>${esc(x.name)}</b><span class="chip2" style="--c:${x.reserve===false?'var(--c-red)':'var(--c-green)'}">${x.reserve===false?'Reserve closed':'Reserve open'}</span></div><small>$${(+x.usd||0).toFixed(2)}${+x.php>0?' · ₱'+Math.round(+x.php).toLocaleString('en-US'):''}${x.date||x.tag?' · '+[x.time?phRel(x.date,x.time):fdate(x.date),esc(x.tag)].filter(Boolean).join(' · '):''}</small>`;
