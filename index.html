@@ -771,13 +771,26 @@ function upOpen(k){
   s.skills=s.off?'Not available':al.length>=4?'All orders':al.length?al.join(' · ')+' only':'No orders';
  });
 })();
+/* ---- Philippine time (Asia/Manila): release date/time label + live clock, Month/Day/Year with seconds ---- */
+const PH_TZ='Asia/Manila';
+const phNowTxt=()=>new Date().toLocaleString('en-US',{timeZone:PH_TZ,month:'2-digit',day:'2-digit',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+function phRelease(d,t){
+ if(!d)return '';
+ const dp=d.split('-'), out=dp[1]+'/'+dp[2]+'/'+dp[0];
+ if(!t)return out;
+ const q=String(t).split(':'), h=+q[0]||0, p=n=>String(+n||0).padStart(2,'0');
+ return out+' '+((h%12)||12)+':'+p(q[1])+':'+p(q[2])+' '+(h>=12?'PM':'AM')+' PH Time';
+}
+const phLiveHtml=()=>'<br><small style="opacity:.85">Philippine time now: <b data-phc>'+phNowTxt()+'</b></small>';
+setInterval(()=>{const s=phNowTxt();document.querySelectorAll('[data-phc]').forEach(e=>e.textContent=s)},1000);
+
 /* ---- Store packages from the Staff Panel (label + Reserve button per package) ---- */
 if(Array.isArray(CFG.store)){
  const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  CATS.find(c=>c.name==='Store').products=CFG.store.filter(x=>x&&x.name).map(x=>{
-  const d=x.date?new Date(x.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'', t=[d,x.tag].filter(Boolean).join(' · ');
+  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():'');
   const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
-  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t?hx(t):'',closed:x.reserve===false};
+  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,closed:x.reserve===false};
  });
 }
 
@@ -785,9 +798,9 @@ if(Array.isArray(CFG.store)){
 if(Array.isArray(CFG.membership)){
  const hx=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  CATS.find(c=>c.name==='Membership').products=CFG.membership.filter(x=>x&&x.name).map(x=>{
-  const d=x.date?new Date(x.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'', t=[d,x.tag].filter(Boolean).join(' · ');
+  const d=phRelease(x.date,x.time), t=[d,x.tag?hx(x.tag):''].filter(Boolean).join(' · ')+(x.date?phLiveHtml():'');
   const _u=+x.usd||0,_p=+x.php||0, _pr={usd:_u>0?_u:(_p>0?_p/RATE:0)}; if(_p>0)_pr.php=_p;
-  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t?hx(t):'',closed:x.reserve===false};
+  return {name:x.name,..._pr,preview:true,details:(x.details||[]).map(hx),rl:t,closed:x.reserve===false};
  });
 }
 
