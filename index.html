@@ -1982,7 +1982,7 @@ async function loadBoard(){
    h+=`<div class="bdh">Bought on the website<small>Paid / Done orders · to remove one, cancel the order in the Staff Panel</small></div>`;
    h+=!web||web.busy?'<div class="none">Loading…</div>'
     :web.err?`<div class="none">Could not load the website orders (${hx(web.err)}).</div>`
-    :webItems.length?webItems.map(({o,i})=>{const opt=(i.options||[]).map(x=>x.t).filter(Boolean).join(' · '), a={usd:+i.line_usd||0};
+    :webItems.length?webItems.map(({o,i})=>{const opt=(i.options||[]).map(x=>x.t).filter(Boolean).join(' · '), a={usd:(+i.line_usd||0)*(1-(+o.discount_pct||0)/100)};
       return `<div class="bdr web"><b title="${hx(i.name)}">${hx(i.name)}</b><span>${hx(i.category||'')}${opt?' · '+hx(opt):''}<small>${o.created_at?hx(new Date(o.created_at).toLocaleDateString()):''} · Order #${hx(o.seq!=null?o.seq:o.id||'')}${+o.discount_pct?' · '+(+o.discount_pct)+'% off the order':''}</small></span><span class="am">${usd(a)}<small>${peso(a)}</small></span><span class="src">Website</span></div>`}).join('')
     :'<div class="none">No paid website orders for this name.</div>';
    h+=`<div class="bdh">Reservations &amp; purchases<small>Store / Membership · Paid / Done${web&&web.wait?' · '+web.wait+' more not paid yet (not counted)':''}</small></div>`;
@@ -1997,7 +1997,7 @@ async function loadBoard(){
    :`<div class="none">${f?'No private-chat orders for this name yet. Add one above.':all.length?'No entries.':'No private-chat orders yet. Add one above.'}</div>`;
   if(!f)h+='<div class="none" style="margin-top:6px">Type or pick a player name in the filter to also see what they bought on the website.</div>';
   $('#bdL').innerHTML=h;
-  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=webItems.reduce((s,x)=>s+(+x.i.line_usd||0),0), rv=((web&&web.res)||[]).reduce((s,r)=>s+(+r.total_usd||0),0);
+  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=orders.reduce((s,o)=>s+(+o.total_usd||0),0), rv=((web&&web.res)||[]).reduce((s,r)=>s+(+r.total_usd||0),0);
   const nm=(rows[0]&&nmKey(rows[0].player)===f&&rows[0].player)||$('#bdS').value.trim();
   if(f&&web&&web.rows){
    $('#bdTn').textContent=nm+' · total spent';
