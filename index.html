@@ -1997,7 +1997,7 @@ async function loadBoard(){
    :`<div class="none">${f?'No private-chat orders for this name yet. Add one above.':all.length?'No entries.':'No private-chat orders yet. Add one above.'}</div>`;
   if(!f)h+='<div class="none" style="margin-top:6px">Type or pick a player name in the filter to also see what they bought on the website.</div>';
   $('#bdL').innerHTML=h;
-  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=orders.reduce((s,o)=>s+(+o.total_usd||0),0), rv=((web&&web.res)||[]).reduce((s,r)=>s+(+r.total_usd||0),0);
+  const pv=rows.reduce((s,c)=>s+cusUsd(c),0), wv=webItems.reduce((s,x)=>s+(+x.i.line_usd||0),0), rv=((web&&web.res)||[]).reduce((s,r)=>s+(+r.total_usd||0),0);
   const nm=(rows[0]&&nmKey(rows[0].player)===f&&rows[0].player)||$('#bdS').value.trim();
   if(f&&web&&web.rows){
    $('#bdTn').textContent=nm+' · total spent';
