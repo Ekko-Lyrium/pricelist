@@ -353,8 +353,9 @@ input[type=checkbox]{accent-color:#e8402c;width:20px;height:20px}
   <a class="btn" href="index.html">Back to Shop</a>
  </div>
  <div class="stats" id="stats"></div>
- <p class="note2" id="statNote">Totals count orders that are Paid / Done only.</p>
+ <p class="note2" id="statNote">Totals count Paid / Done purchases only.</p>
  <div class="bar2"><h3 id="recT">My purchase history</h3><div class="row" id="flt" style="margin:0"></div></div>
+ <div class="row" id="src" style="margin:0 0 8px;justify-content:flex-start"></div>
  <div class="look" id="look" hidden><input type="text" id="lkQ" placeholder="Player name (staff only)" autocomplete="off"><button class="btn gold" id="lkGo" type="button">View player</button><button class="btn" id="lkMe" type="button" hidden>My history</button></div>
  <div id="list"></div>
 </div></div></main>
@@ -370,57 +371,71 @@ const hideMoney=()=>!!(VIEW&&ME&&ME.level<60);   // Staff (50) viewing another p
 const usd=n=>hideMoney()?'\u2022\u2022\u2022':'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const php=n=>hideMoney()?'\u2022\u2022\u2022':'₱'+Math.round(+n||0).toLocaleString('en-US');
 const LBL={pending:'Pending',approved:'Approved · Waiting for payment',done:'Paid / Done',cancelled:'Cancelled'};
-let ME=null,REC=[],FLT='all',VIEW=null;
+const SRC={web:'Website',res:'Reservation',pc:'Private chat'};
+let ME=null,REC=[],FLT='all',FS='all',VIEW=null,BASE='',WARN='';
+const nk=s=>String(s==null?'':s).trim().toLowerCase();
 function stats(){
-  const d=REC.filter(r=>r.status==='done');let sub=0,tot=0,tp=0;
-  d.forEach(r=>{const s=+r.subtotal_usd||0,t=+r.total_usd||0;sub+=s;tot+=t;tp+=+r.total_php||0});
+  const d=REC.filter(r=>r.status==='done');let sub=0,tot=0,tp=0;const by={web:0,res:0,pc:0};
+  d.forEach(r=>{const s=+r.subtotal_usd||0,t=+r.total_usd||0;sub+=s;tot+=t;tp+=+r.total_php||0;by[r.kind]+=t});
   const disc=Math.max(0,sub-tot),rate=tot>0?tp/tot:0,pct=sub>0?disc/sub*100:0,wait=REC.filter(r=>r.status==='approved').length;
   $('#stats').innerHTML=
-   `<div class="st"><small>Total bought</small><b>${d.length}</b><i>${wait?wait+' waiting for payment':'paid orders'}</i></div>`+
+   `<div class="st"><small>Total bought</small><b>${d.length}</b><i>${wait?wait+' waiting for payment':'paid purchases'}</i></div>`+
    `<div class="st"><small>Total spent</small><b>${usd(tot)}</b><i>${php(tp)}</i></div>`+
    `<div class="st sv"><small>Total discounts</small><b>${usd(disc)}</b><i>${php(disc*rate)}</i></div>`+
    `<div class="st sv"><small>Total saved</small><b>${pct.toFixed(1)}%</b><i>${usd(sub)} before discounts</i></div>`;
+  $('#statNote').textContent=BASE+' Website '+usd(by.web)+' · Reservations '+usd(by.res)+' · Private chat '+usd(by.pc)+'.'+WARN;
 }
 function filters(){
   const c={all:REC.length};REC.forEach(r=>c[r.status||'pending']=(c[r.status||'pending']||0)+1);
   $('#flt').innerHTML=['all','pending','approved','done','cancelled'].map(k=>`<button type="button" class="pill${FLT===k?' on':''}" data-f="${k}">${k==='all'?'All':({pending:'Pending',approved:'Approved',done:'Done',cancelled:'Cancelled'})[k]} (${c[k]||0})</button>`).join('');
+  const n={all:REC.length,web:0,res:0,pc:0};REC.forEach(r=>n[r.kind]++);
+  $('#src').innerHTML=['all','web','res','pc'].map(k=>`<button type="button" class="pill${FS===k?' on':''}" data-s="${k}">${k==='all'?'All sources':SRC[k]} (${n[k]})</button>`).join('');
 }
 function list(){
-  const rows=REC.filter(r=>FLT==='all'||(r.status||'pending')===FLT);
+  const rows=REC.filter(r=>(FLT==='all'||(r.status||'pending')===FLT)&&(FS==='all'||r.kind===FS));
   $('#list').innerHTML=rows.length?rows.map(r=>{
     const st=r.status||'pending',s=+r.subtotal_usd||0,t=+r.total_usd||0,dp=+r.discount_pct||0;
     const its=(r.items||[]).map(i=>`<li>${esc(i.name)} <small>${esc(i.category||'')}${(i.options||[]).length?' · '+i.options.map(o=>esc(o.t)).join(', '):''}</small> — ${usd(i.line_usd)}</li>`).join('');
-    return `<div class="rec"><div class="t"><b>${r.custom?'Private order':'#'+esc(r.seq!=null?r.seq:r.id||'')} <span class="chip ${esc(st)}">${esc(LBL[st]||st)}</span></b><span>${usd(t)} · ${php(r.total_php)}</span></div>
-     <div class="m">${r.created_at?(r.custom?new Date(r.created_at).toLocaleDateString():new Date(r.created_at).toLocaleString()):''}${r.payment?' · '+esc(r.payment):''}</div>
+    const ttl=r.kind==='web'?'#'+esc(r.seq!=null?r.seq:r.id||''):r.kind==='res'?'Reserve #'+esc(r.id):'Private chat';
+    return `<div class="rec"><div class="t"><b>${ttl} <span class="chip ${esc(st)}">${esc(LBL[st]||st)}</span> <span class="chip">${esc(SRC[r.kind])}</span></b><span>${usd(t)} · ${php(r.total_php)}</span></div>
+     <div class="m">${r.created_at?new Date(r.created_at).toLocaleString():''}${r.payment?' · '+esc(r.payment):''}</div>
      ${its?`<ul>${its}</ul>`:''}
      <div class="tot2"><span>Subtotal ${usd(s)}</span>${dp?`<span>Discount ${dp}% <em>− ${usd(Math.max(0,s-t))}</em></span>`:''}<span>Total ${usd(t)}</span></div></div>`}).join('')
    :`<div class="empty">${REC.length?'No records in this filter.':'No purchase records yet.'}</div>`;
 }
 function paint(){stats();filters();list()}
 $('#flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){FLT=b.dataset.f;filters();list()}};
-/* orders paid in private chat, added by the Owner (shop > Top Spenders > Manage spent, or Staff Panel > Custom Clients) */
-async function privateOrders(name){
-  try{
-    const c=await sb.rpc('get_site_config'); if(c.error||!c.data)return [];
-    const rate=+c.data.rate>0?+c.data.rate:60, L=Array.isArray(c.data.custom_sales)?c.data.custom_sales:[];
-    const k=x=>String(x||'').trim().toLowerCase();
-    const names=(name?[name]:[LYR.nameOf(ME),ME&&ME.username,LYR.ignOf&&LYR.ignOf(ME)]).map(k).filter(Boolean);
-    return L.filter(x=>names.includes(k(x.player))).map(x=>{
-      const u=x.cur==='USD'?(+x.amt||0):(+x.amt||0)/rate, p=x.cur==='USD'?u*rate:(+x.amt||0);
-      return {custom:1,id:'p'+x.id,status:'done',subtotal_usd:u,total_usd:u,total_php:p,discount_pct:0,payment:'Private chat',
-        created_at:x.date?x.date+'T12:00:00':null,items:[{name:x.item,category:'Added by the Owner',options:[],line_usd:u}]};
-    });
-  }catch(e){return []}
-}
+$('#src').onclick=e=>{const b=e.target.closest('[data-s]');if(b){FS=b.dataset.s;filters();list()}};
 async function load(name){
   if(name&&(!ME||ME.level<50))name=null;   // Player / Support: only their own records
   VIEW=name||null;$('#list').innerHTML='<div class="empty">Loading…</div>';
-  const r=await sb.rpc('lyrium_records',{p_name:name||null});
-  if(r.error){REC=[];paint();$('#list').innerHTML=`<div class="empty">${/function|schema cache|could not find/i.test(r.error.message||'')?'Run the new part of supabase-access.sql in Supabase first.':esc(r.error.message)}</div>`;return}
-  REC=(r.data||[]).concat(await privateOrders(name));FLT='all';
-  REC.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  const staff=ME.level>=50;
+  const names=name?[name]:[...new Set([LYR.ignOf&&LYR.ignOf(ME),LYR.nameOf(ME)].filter(Boolean))];
+  const ks=new Set(names.map(nk));
+  const [w,c,rs]=await Promise.all([
+    sb.rpc('lyrium_records',{p_name:name||null}),
+    sb.rpc('get_site_config'),
+    staff?sb.rpc('list_reservations',{p_from:null,p_to:null}):sb.rpc('my_reservations',{p_names:names})
+  ]);
+  if(w.error){REC=[];paint();$('#list').innerHTML=`<div class="empty">${/function|schema cache|could not find/i.test(w.error.message||'')?'Run the new part of supabase-access.sql in Supabase first.':esc(w.error.message)}</div>`;return}
+  const cfg=(!c.error&&c.data)||{},rate=+cfg.rate>0?+cfg.rate:60;
+  WARN='';
+  const web=(w.data||[]).map(r=>({...r,kind:'web'}));
+  let res=[];
+  if(rs.error){WARN=' (Reservations could not be loaded'+(/function|schema cache|could not find/i.test(rs.error.message||'')?': run supabase-my-reservations.sql in Supabase':'')+'.)'}
+  else{
+    res=(rs.data||[]).filter(r=>ks.has(nk(r.ign)));
+    if(name&&ME.level<60)res=res.filter(r=>r.status==='approved'||r.status==='done');   // Staff only sees Approved / Paid, like staff.html
+    res=res.map(r=>{const t=+r.total_usd||0;return {kind:'res',id:r.id,status:r.status||'pending',subtotal_usd:t,total_usd:t,total_php:t*rate,discount_pct:0,created_at:r.created_at,payment:r.payment,items:[{name:r.item+' ×'+(+r.qty||1),category:'Reservation',line_usd:t}]}});
+  }
+  const pc=(Array.isArray(cfg.custom_sales)?cfg.custom_sales:[]).filter(x=>ks.has(nk(x.player))).map(x=>{
+    const a=+x.amt||0,u=x.cur==='USD'?a:a/rate,p=x.cur==='USD'?a*rate:a;
+    return {kind:'pc',id:x.id,status:'done',subtotal_usd:u,total_usd:u,total_php:p,discount_pct:0,created_at:(x.date||'')+'T12:00:00',payment:'Private chat',items:[{name:x.item,category:'Private chat',line_usd:u}]};
+  });
+  REC=[...web,...res,...pc].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  FLT='all';FS='all';
   $('#recT').textContent=name?'Records of '+name:'My purchase records';
-  $('#statNote').textContent=name?'Totals count this player\u2019s Paid / Done orders only.':'Totals count your orders that are Paid / Done only.';
+  BASE=name?'Totals count this player\u2019s Paid / Done purchases only.':'Totals count your Paid / Done purchases only.';
   $('#lkMe').hidden=!name;paint();
 }
 $('#lkGo').onclick=()=>{if(!ME||ME.level<50)return;const n=$('#lkQ').value.trim();if(!n)return toast('Type a player name.');load(n)};
