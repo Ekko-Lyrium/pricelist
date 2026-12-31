@@ -798,8 +798,8 @@ const mapOpts = ()=>{
   return [{type:'select',label:'Rooms',choices:rooms},t];
 };
 const pkgPiece = n=>({type:'select',label:n+' boost',choices:BOOST_PKG});
-/* ---- ENTITY add-on of the Personal Package. Price + max slots come from Staff Panel > Entity prices. 1 slot = checkbox, 2 or more = slider, 0 = hidden. ---- */
-const ENTITY_DEF={usd:10,max:1};   // used until the Owner saves Entity prices
+/* ---- ENTITY add-on of the Personal Package. Price + max slots come from Staff Panel > Item prices. 1 slot = checkbox, 2 or more = slider, 0 = hidden. ---- */
+const ENTITY_DEF={usd:10,max:1};   // used until the Owner saves Item prices
 const entity = k=>{ const e=(PR.entity||{})[k]||ENTITY_DEF, v={}; ap(v,e); const n=Math.min(20,Math.floor(+e.max||0));
   if(!(v.usd>0)||n<1)return [];
   const bo={type:'select',label:'Entity boost',choices:BOOST_PKG,needEnt:1};   // shows only while an entity is added
