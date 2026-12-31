@@ -2196,7 +2196,7 @@ function announceForm(box,sec){
    Every price has USD and PHP. Typing one fills the other using the Exchange rate; you can still overwrite either.
    ===================================================================== */
 const PR_DEF={
- items:{'Custom Pet':5,'Custom Weapon':8.99,'Custom Ground':7.99,'Custom Cape':7.99,'Custom Helm':7.99,'Personal Title and Prefix':4.99},
+ items:{'Custom Pet':5,'Custom Weapon':8.99,'Custom Ground':7.99,'Custom Cape':7.99,'Custom Helm':7.99,'Boosted Entity':10,'Personal Title and Prefix':4.99},
  classes:{'Tier A':15.99,'Tier S':24.99,'Tier SS':0},
  packages:{'Personal Package':{usd:15,php:900}},
  upgrade:{'Tier SS':{usd:9.99,php:600},'Tier P':{usd:14.99,php:900},'Tier X':{usd:19.99,php:1200}},
@@ -2205,7 +2205,7 @@ const PR_DEF={
 const BDEF={item:[{p:5,php:150},{p:10,php:250},{p:15,php:350}],pkg:[{p:10,php:70},{p:20,php:150},{p:30,php:220}],weapon:[{p:10,php:70},{p:20,php:150},{p:30,php:220},{p:40,php:300},{p:51,usd:12.99}]};
 BDEF.upp=BDEF.pkg; BDEF.upw=BDEF.weapon;
 const UBG=[['upw','Weapon upgrade boost','Upgrade boost for the Weapon in the Personal Package'],['upp','Armor · Helm · Cape · Ground upgrade boost','Upgrade boost for each of the four pieces']];
-const BG=[['item','Item boost','Custom Pet · Weapon · Ground · Cape · Helm'],['pkg','Package piece boost','Armor · Helm · Cape · Ground inside the Personal Package'],['weapon','Package weapon boost','The Weapon inside the Personal Package']];
+const BG=[['item','Item boost','Custom Pet · Weapon · Ground · Cape · Helm · Boosted Entity'],['pkg','Package piece boost','Armor · Helm · Cape · Ground · Entity inside the Personal Package'],['weapon','Package weapon boost','The Weapon inside the Personal Package']];
 const PRN=()=>+CFGS.rate>0?+CFGS.rate:60, r2=n=>Math.round(n*100)/100;
 const prNorm=v=>{const r=PRN(); v=v||{}; let u=(v.usd!=null&&v.usd!=='')?+v.usd:null, p=(v.php!=null&&v.php!==''&&+v.php>0)?+v.php:null;
  if(u==null&&p==null){u=0;p=0}else if(u==null)u=r2(p/r);else if(p==null)p=Math.round(u*r); return {usd:u,php:p}};
@@ -2262,9 +2262,9 @@ const boostFormG=(G)=>(box,sec)=>{
 const boostForm=boostFormG(BG);
 /* Entity: price of ONE slot + how many slots a player can add. 1 slot = checkbox, 2 or more = slider, 0 = hidden in the shop. */
 const ENT_DEF={usd:10,max:1};   // same as ENTITY_DEF in index.html
-const ENT=[['item','Item entity','Custom Pet · Weapon · Ground · Cape · Helm'],['pkg','Package entity','The Personal Package']];
+const ENT=[['pkg','Package entity','Add Entity inside the Personal Package']];
 function entityForm(box,sec){
- const E={item:ENT_DEF,pkg:ENT_DEF,...((CFGS.prices||{}).entity||{})};
+ const E={pkg:ENT_DEF,...((CFGS.prices||{}).entity||{})};
  box.innerHTML=prRate()+ENT.map(([k,t,n])=>`<div class="scard" style="--rc:var(--a1)"><div class="hd"><div><b>${t}</b><small>${n}</small></div></div>${prRow(k,'Price per slot','Each added slot costs this much',prNorm(E[k]))}<label class="of">Max entity slots<input type="number" min="0" max="20" step="1" data-mx="${k}" value="${Math.floor(+E[k].max||0)}"></label></div>`).join('')+prBar('1 slot = players check or uncheck it. 2 or more = a slider. 0 = hidden in the shop.');
  prSync(box);
  box.querySelector('[data-save]').onclick=()=>{const o={};
@@ -2290,7 +2290,7 @@ function storePriceForm(box,sec){
  };
 }
 const SETS=[
- ['s-pr-items','Item prices','i-tag','Price of every Custom Item in the shop (USD and PHP).',priceForm('items',[['Custom Pet','Custom Pet'],['Custom Weapon','Custom Weapon'],['Custom Ground','Custom Ground'],['Custom Cape','Custom Cape'],['Custom Helm','Custom Helm'],['Personal Title and Prefix','Personal Title and Prefix']],'Boosts have their own page: Boost prices.'),true],
+ ['s-pr-items','Item prices','i-tag','Price of every Custom Item in the shop (USD and PHP).',priceForm('items',[['Custom Pet','Custom Pet'],['Custom Weapon','Custom Weapon'],['Custom Ground','Custom Ground'],['Custom Cape','Custom Cape'],['Custom Helm','Custom Helm'],['Boosted Entity','Boosted Entity'],['Personal Title and Prefix','Personal Title and Prefix']],'Boosts have their own page: Boost prices.'),true],
  ['s-pr-classes','Class prices','i-shield','Price of each Custom Class tier. Use the Lock switch to lock or unlock a tier in the shop. Press Save changes after.',priceForm('classes',[['Tier A','Tier A','Custom Class'],['Tier S','Tier S','Custom Class'],['Tier SS','Tier SS','Custom Class']],'Saved prices and locks show in the shop the next time it loads.',true),true],
  ['s-pr-packages','Package prices','i-gift','Price of the Personal Package. Its piece boosts are in Boost prices.',priceForm('packages',[['Personal Package','Personal Package','Weapon, Armor, Helm, Cape, Ground']],'Saved prices show in the shop the next time it loads.'),true],
  ['s-pr-maps','Map prices','i-map','Price of each map, the extra rooms and the clickable server message.',priceForm('maps',[['Custom Private Map','Custom Private Map','Base price (3 rooms)'],['Guild Headquarters','Guild Headquarters','Base price (3 rooms)'],['_room','Extra room','Price for each room added above 3'],['_msg','Clickable server message','Optional add-on']],'Saved prices show in the shop the next time it loads.'),true],
@@ -2298,7 +2298,7 @@ const SETS=[
  ['s-up-classes','Class upgrade','i-shield','Price of upgrading a class to Tier SS, Tier P or Tier X. Shows in the UPGRADE button of Custom Class.',withLock('class',priceForm('upgrade',[['Tier SS','Tier SS','Upgrade'],['Tier P','Tier P','Upgrade'],['Tier X','Tier X','Upgrade']],'Saved prices show in the shop the next time it loads.'),'Custom Class'),true],
  ['s-up-pkg','Package upgrade','i-gift','Upgrade boosts for the Personal Package. Players pick how many % to add, starting from 0%. Set the boost % and the price of each step.',withLock('pkg',boostFormG(UBG),'Personal Package'),true],
  ['s-pr-boosts','Boost prices','i-chart','Add boosts 5% at a time and set the USD and PHP price of each one.',boostForm,true],
- ['s-pr-entity','Entity prices','i-gift','Price of one entity slot and how many slots a player can add, for Items and for the Personal Package.',entityForm,true],
+ ['s-pr-entity','Entity prices','i-gift','Price of the entity add-on in the Personal Package and how many a player can add. The Boosted Entity card has its price in Item prices.',entityForm,true],
  ['s-rate','Exchange rate','i-coin','The one rate for the whole panel and the shop. Every USD price turns into pesos with it. Auto-updates every 30 minutes.',rateForm],
  ['s-staff','Staff Status','i-shield','Set the offer, then customize each staff: availability, their own discount %, and which orders they can take.',staffForm],
  ['s-suplogs','Support Logs','i-list','Every Time IN / Time OUT from the Support Team. Read only. Tap a log to see its details and proof photos.',supLogsForm],
