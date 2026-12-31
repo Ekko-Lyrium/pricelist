@@ -80,6 +80,8 @@ html[data-fest=newyear]{
  #wel .btn:not(.gold){background:var(--ink3)!important;color:var(--brass2)}
  .saleb{background:var(--ember);top:66px;right:auto;left:14px;width:48px;padding:3px 0;border-radius:3px;text-align:center;font-size:.74rem}
  .card.onsale h3{padding-right:0}
+ .card.onsale:not(:has(>.ny-ic)) .saleb{top:-1px;left:auto;right:-1px;width:auto;padding:4px 9px;border-radius:0 5px 0 8px}
+ .card.onsale:not(:has(>.ny-ic)) .price{align-self:flex-start}
  .card.onsale .price{line-height:1.2;white-space:nowrap}
  .card .was{display:block;font-size:.8em}
  .card.onsale ul{margin-top:2px}

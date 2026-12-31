@@ -358,7 +358,7 @@ body.on-cal #vo,body.on-cal [id^="ak"]{display:none!important}
  .cv-grid,.cv-dow{gap:3px}
 }
 </style>
-<link rel="stylesheet" href="theme.css?v=2">
+<link rel="stylesheet" href="theme.css?v=3">
 <script src="theme.js?v=2"></script>
 </head>
 <body>
@@ -786,7 +786,7 @@ const _bl = (arr,list)=>{ if(!Array.isArray(list))return; arr.length=0; arr.push
 /* ---- UPGRADE (Classes + Personal Package). Prices come from Staff Panel > Upgrade. ---- */
 const _UP=PR.upgrade||{}, UP_W=BOOST_PKG_WEAPON.map(x=>({...x})), UP_P=BOOST_PKG.map(x=>({...x}));
 _bl(UP_W,(PR.boosts||{}).upw); _bl(UP_P,(PR.boosts||{}).upp);
-const UPG_TIERS=[['Tier SS',9.99,600],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); return o});
+const UPG_TIERS=[['Tier SS',9.99,600],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); if((_UP[l]||{}).locked)o.locked=true; return o});   // each tier has its own lock (Staff Panel > Class upgrade)
 if(PR.boosts){ _bl(BOOST_ITEM,PR.boosts.item); _bl(BOOST_PKG,PR.boosts.pkg); _bl(BOOST_PKG_WEAPON,PR.boosts.weapon); }
 const _rm=(PR.maps||{})._room, _mg=(PR.maps||{})._msg;
 const _roomTxt=(_rm&&(+_rm.usd>0||+_rm.php>0))?'Extra room: +$'+(+_rm.usd||(+_rm.php/RATE)).toFixed(2)+' | ₱'+Math.round(+_rm.php||(+_rm.usd*RATE)):'Extra room: +$0.83 | ₱50';
@@ -1233,8 +1233,10 @@ function makeCard(p){
   if(o.type==='select'){w.className='fld';c=document.createElement('input');c.type='range';c.min=0;c.max=o.choices.length-1;c.step=1;c.value=0;c.setAttribute('aria-label',o.label);w.innerHTML=`<span>${o.label}: <b class="v"></b></span>`;w.append(c)}
   else if(o.type==='check'){w.className='fld full chk';c=document.createElement('input');c.type='checkbox';const sp=document.createElement('span');sp.className='ck';sp.innerHTML=`${o.label} (+${moneyB(o)})`;w.append(c,sp)}
   else if(o.type==='tier'){w=document.createElement('div');w.className='fld full';c=document.createElement('div');c.className='tiers';c.value=0;c.setAttribute('role','group');c.setAttribute('aria-label',o.label);
-   o.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.innerHTML=`<b>${ch.l}</b><small>${ch.locked?'🔒 Locked':ch.usd?usd(ch):'Coming Soon!'}</small>`;if(ch.locked){b.disabled=true;b.title='Locked for now'}else b.onclick=()=>{c.value=i;c.dispatchEvent(new Event('change'))};c.append(b)});
-   c.value=Math.max(0,o.choices.findIndex(x=>!x.locked));w.innerHTML=`<span>${o.label}</span>`;w.append(c)}
+   const open=x=>!x.locked&&nz(x);   // locked tiers and tiers without a price can never be picked
+   if(!o.choices.some(open))el._noTier=true;
+   o.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.innerHTML=`<b>${ch.l}</b><small>${ch.locked?'🔒 Locked':ch.usd?usd(ch):'Coming Soon!'}</small>`;if(!open(ch)){b.disabled=true;b.title=ch.locked?'Locked for now':'Not available yet'}else b.onclick=()=>{c.value=i;c.dispatchEvent(new Event('change'))};c.append(b)});
+   c.value=Math.max(0,o.choices.findIndex(open));w.innerHTML=`<span>${o.label}</span>`;w.append(c)}
   else{w.className='fld full';c=document.createElement('input');c.type='text';c.placeholder=o.ph||'';c.maxLength=80;w.innerHTML=`<span>${o.label} (+<i class="am"></i>)</span>`;w.append(c)}
   c.addEventListener('input',upd);c.addEventListener('change',upd);if(o.type==='select'){c._v=c.value;c.addEventListener('input',()=>{if(c.value!==c._v){const up=+c.value>+c._v;c._v=c.value;if(up)akCheer();el.classList.remove('sh');void el.offsetWidth;el.classList.add('sh')}})}return {o,c,w};
  });
@@ -1268,7 +1270,7 @@ function makeCard(p){
  }
  UPD.push(upd);upd();
  if(p.preview){const b=document.createElement('button');b.className='btn';const _m=p.cat==='Membership';b.textContent=_m?'Purchase':'Reserve';b.onclick=()=>rvOpen(p);if(p.closed){b.textContent=_m?'Purchase not open yet':'Reservations not open yet';b.disabled=true}el.append(b);if(p.rel){RELS.push({b,t:p.rel,closed:!!p.closed,verb:_m?'purchase':'reserve',cd:el.querySelector('[data-cd]')});relTick()}}
- else{const b=document.createElement('button');b.className='btn';b.textContent='Add to Game';
+ else{const b=document.createElement('button');b.className='btn';b.textContent='Add to Game';if(el._noTier){b.disabled=true;b.textContent='🔒 Not available yet'}
   b.onclick=()=>{const uk=Object.keys(UPG).find(k=>UPG[k]===p);if(uk){const lm=upLimit(uk);if(lm&&cart.filter(l=>l.name===p.name).length>=lm){toast('Upgrade limit reached: max '+lm+'x '+p.name+' per order.');return}}cart.push({name:p.name,cat:p.cat,base:p,subs:sel()});count();SFX.add();akReact('happy');fly(b);showNote();toast(p.name+' added to your list ✓',true);b.textContent='Added ✓';setTimeout(()=>b.textContent='Add to Game',900)};el.append(b)}
  if(p.upg){const u=document.createElement('button');u.type='button';u.className='btn upg';u.textContent='UPGRADE';if((PR.upgrade_lock||{})[p.upg]){u.disabled=true;u.textContent='🔒 UPGRADE LOCKED';u.title='Locked for now'}else u.onclick=()=>{SFX.click();upOpen(p.upg)};el.append(u)}
  return el;
