@@ -765,16 +765,20 @@ const mapOpts = ()=>{
   return [{type:'select',label:'Rooms',choices:rooms},t];
 };
 const pkgPiece = n=>({type:'select',label:n+' boost',choices:BOOST_PKG});
+/* ---- ENTITY SLOTS (Items + Personal Package). Price per slot + max slots come from Staff Panel > Entity prices. No price yet = not shown. ---- */
+const entity = k=>{ const e=(PR.entity||{})[k], v={}; ap(v,e); const n=Math.min(20,Math.floor(+(e||{}).max||0));
+  if(!(v.usd>0)||n<1)return [];
+  return [{type:'select',label:'Entity slots',choices:[{l:'No Entity',hide:1},...Array.from({length:n},(_,i)=>{const o={l:(i+1)+(i?' slots':' slot'),usd:v.usd*(i+1)}; if(v.php)o.php=v.php*(i+1); return o})]}]; };
 
 const TIER_SS_USD = 0; // <-- ilagay dito ang presyo ng Tier SS (0 = "TBA")
 
 const CATS = [
  {name:'Items', products:[
-  {name:'Custom Pet',    usd:5,    details:['Fully custom design','Made to your theme'], options:[boost()]},
-  {name:'Custom Weapon', usd:8.99, details:['Fully custom design','Made to your theme'], options:[boost()]},
-  {name:'Custom Ground', usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost()]},
-  {name:'Custom Cape',   usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost()]},
-  {name:'Custom Helm',   usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost()]},
+  {name:'Custom Pet',    usd:5,    details:['Fully custom design','Made to your theme'], options:[boost(),...entity('item')]},
+  {name:'Custom Weapon', usd:8.99, details:['Fully custom design','Made to your theme'], options:[boost(),...entity('item')]},
+  {name:'Custom Ground', usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost(),...entity('item')]},
+  {name:'Custom Cape',   usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost(),...entity('item')]},
+  {name:'Custom Helm',   usd:7.99, details:['Fully custom design','Made to your theme'], options:[boost(),...entity('item')]},
   {name:'Personal Title and Prefix', usd:4.99, details:['Your own title and prefix'], options:[]}
  ]},
  {name:'Classes', products:[
@@ -785,7 +789,7 @@ const CATS = [
  ]},
  {name:'Packages', products:[
   {name:'Personal Package', usd:15, php:900, wide:true, details:['Includes Weapon, Armor, Helm, Cape, Ground'],
-  options:[{type:'select',label:'Weapon boost',choices:BOOST_PKG_WEAPON},pkgPiece('Armor'),pkgPiece('Helm'),pkgPiece('Cape'),pkgPiece('Ground')]}
+  options:[{type:'select',label:'Weapon boost',choices:BOOST_PKG_WEAPON},pkgPiece('Armor'),pkgPiece('Helm'),pkgPiece('Cape'),pkgPiece('Ground'),...entity('pkg')]}
  ]},
  {name:'Maps', products:[
   {name:'Custom Private Map', usd:24.99, details:['Your own private map',_roomTxt], options:mapOpts()},
