@@ -358,7 +358,7 @@ body.on-cal #vo,body.on-cal [id^="ak"]{display:none!important}
  .cv-grid,.cv-dow{gap:3px}
 }
 </style>
-<link rel="stylesheet" href="theme.css?v=3">
+<link rel="stylesheet" href="theme.css?v=4">
 <script src="theme.js?v=2"></script>
 </head>
 <body>
@@ -786,7 +786,8 @@ const _bl = (arr,list)=>{ if(!Array.isArray(list))return; arr.length=0; arr.push
 /* ---- UPGRADE (Classes + Personal Package). Prices come from Staff Panel > Upgrade. ---- */
 const _UP=PR.upgrade||{}, UP_W=BOOST_PKG_WEAPON.map(x=>({...x})), UP_P=BOOST_PKG.map(x=>({...x}));
 _bl(UP_W,(PR.boosts||{}).upw); _bl(UP_P,(PR.boosts||{}).upp);
-const UPG_TIERS=[['Tier SS',9.99,600],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); if((_UP[l]||{}).locked)o.locked=true; return o});   // each tier has its own lock (Staff Panel > Class upgrade)
+if(_UP['Tier SS']&&!_UP['Tier S → Tier SS'])_UP['Tier S → Tier SS']=_UP['Tier SS'];   // price + lock saved before the upgrade was split by starting tier
+const UPG_TIERS=[['Tier A → Tier S',9.99],['Tier A → Tier SS',21.99],['Tier S → Tier SS',12.99],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); if((_UP[l]||{}).locked)o.locked=true; return o});   // each tier has its own lock (Staff Panel > Class upgrade)
 if(PR.boosts){ _bl(BOOST_ITEM,PR.boosts.item); _bl(BOOST_PKG,PR.boosts.pkg); _bl(BOOST_PKG_WEAPON,PR.boosts.weapon); }
 const _rm=(PR.maps||{})._room, _mg=(PR.maps||{})._msg;
 const _roomTxt=(_rm&&(+_rm.usd>0||+_rm.php>0))?'Extra room: +$'+(+_rm.usd||(+_rm.php/RATE)).toFixed(2)+' | ₱'+Math.round(+_rm.php||(+_rm.usd*RATE)):'Extra room: +$0.83 | ₱50';
@@ -848,7 +849,7 @@ CATS.find(c=>c.name==='Classes').products[0].upg='class';
 CATS.find(c=>c.name==='Packages').products.find(p=>p.name==='Personal Package').upg='pkg';
 const upLimit=k=>{const n=Math.floor(+((PR.upgrade_limit||{})[k]));return n>0?n:0};   // max upgrades per order (0 = unlimited), set in Staff Panel > Class / Package upgrade
 const UPG={
- class:{name:'Custom Class Upgrade',cat:'Classes',usd:0,details:['Upgrade your class to a higher tier'],options:[{type:'tier',label:'Upgrade to',choices:UPG_TIERS}]},
+ class:{name:'Custom Class Upgrade',cat:'Classes',usd:0,details:['Upgrade your class to a higher tier'],options:[{type:'tier',label:'Upgrade',choices:UPG_TIERS}]},
  pkg:{name:'Personal Package Upgrade',cat:'Packages',usd:0,details:['Upgrade boost for Weapon, Armor, Helm, Cape and Ground'],options:[{type:'select',label:'Weapon upgrade boost',choices:UP_W},...['Armor','Helm','Cape','Ground'].map(n=>({type:'select',label:n+' upgrade boost',choices:UP_P}))]}
 };
 function upOpen(k){
@@ -1235,7 +1236,7 @@ function makeCard(p){
   else if(o.type==='tier'){w=document.createElement('div');w.className='fld full';c=document.createElement('div');c.className='tiers';c.value=0;c.setAttribute('role','group');c.setAttribute('aria-label',o.label);
    const open=x=>!x.locked&&nz(x);   // locked tiers and tiers without a price can never be picked
    if(!o.choices.some(open))el._noTier=true;
-   o.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.innerHTML=`<b>${ch.l}</b><small>${ch.locked?'🔒 Locked':ch.usd?usd(ch):'Coming Soon!'}</small>`;if(!open(ch)){b.disabled=true;b.title=ch.locked?'Locked for now':'Not available yet'}else b.onclick=()=>{c.value=i;c.dispatchEvent(new Event('change'))};c.append(b)});
+   o.choices.forEach((ch,i)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.innerHTML=`<b>${ch.l.replace('→ ','→<br>')}</b><small>${ch.locked?'🔒 Locked':ch.usd?usd(ch):'Coming Soon!'}</small>`;if(!open(ch)){b.disabled=true;b.title=ch.locked?'Locked for now':'Not available yet'}else b.onclick=()=>{c.value=i;c.dispatchEvent(new Event('change'))};c.append(b)});
    c.value=Math.max(0,o.choices.findIndex(open));w.innerHTML=`<span>${o.label}</span>`;w.append(c)}
   else{w.className='fld full';c=document.createElement('input');c.type='text';c.placeholder=o.ph||'';c.maxLength=80;w.innerHTML=`<span>${o.label} (+<i class="am"></i>)</span>`;w.append(c)}
   c.addEventListener('input',upd);c.addEventListener('change',upd);if(o.type==='select'){c._v=c.value;c.addEventListener('input',()=>{if(c.value!==c._v){const up=+c.value>+c._v;c._v=c.value;if(up)akCheer();el.classList.remove('sh');void el.offsetWidth;el.classList.add('sh')}})}return {o,c,w};

@@ -2220,7 +2220,7 @@ const PR_DEF={
  items:{'Custom Pet':5,'Custom Weapon':8.99,'Custom Ground':7.99,'Custom Cape':7.99,'Custom Helm':7.99,'Boosted Entity':10,'Personal Title and Prefix':4.99},
  classes:{'Tier A':15.99,'Tier S':24.99,'Tier SS':0},
  packages:{'Personal Package':{usd:15,php:900}},
- upgrade:{'Tier SS':{usd:9.99,php:600},'Tier P':{usd:14.99,php:900},'Tier X':{usd:19.99,php:1200}},
+ upgrade:{'Tier A → Tier S':9.99,'Tier A → Tier SS':21.99,'Tier S → Tier SS':12.99,'Tier P':{usd:14.99,php:900},'Tier X':{usd:19.99,php:1200}},
  maps:{'Custom Private Map':24.99,'Guild Headquarters':24.99,'_room':{usd:0.83,php:50},'_msg':7.99}
 };
 const BDEF={item:[{p:5,php:150},{p:10,php:250},{p:15,php:350}],pkg:[{p:10,php:70},{p:20,php:150},{p:30,php:220}],weapon:[{p:10,php:70},{p:20,php:150},{p:30,php:220},{p:40,php:300},{p:51,usd:12.99}]};
@@ -2230,6 +2230,7 @@ const BG=[['item','Item boost','Custom Pet · Weapon · Ground · Cape · Helm �
 const PRN=()=>+CFGS.rate>0?+CFGS.rate:60, r2=n=>Math.round(n*100)/100;
 const prNorm=v=>{const r=PRN(); v=v||{}; let u=(v.usd!=null&&v.usd!=='')?+v.usd:null, p=(v.php!=null&&v.php!==''&&+v.php>0)?+v.php:null;
  if(u==null&&p==null){u=0;p=0}else if(u==null)u=r2(p/r);else if(p==null)p=Math.round(u*r); return {usd:u,php:p}};
+const upSplit=()=>{const u=(CFGS.prices||{}).upgrade; if(u&&u['Tier SS']&&!u['Tier S → Tier SS'])u['Tier S → Tier SS']=u['Tier SS']};   // price + lock saved before the upgrade was split by starting tier
 const prGet=(kind,name)=>{const s=(CFGS.prices||{})[kind], d=PR_DEF[kind][name]; return prNorm(s&&s[name]!=null?s[name]:(d!==null&&typeof d==='object'?d:{usd:d}))};
 const prRate=()=>`<div class="prnote">Rate: <b>₱${PRN()} = $1</b>. Type the USD and the PHP fills in by itself (or type the PHP and the USD fills in). You can overwrite either one. Change the rate in <b>Exchange rate</b>.</div>`;
 const prBar=(h,b)=>`<div class="sbar"><span class="note" style="margin:0 auto 0 0">${h}</span><button class="pbtn" data-save type="button">${mi('i-save')}${b||'Save prices'}</button></div>`;
@@ -2238,6 +2239,7 @@ function prSync(box){box.addEventListener('input',e=>{const t=e.target,row=t.clo
  if(t===u)p.value=Math.round((+u.value||0)*PRN()); else if(t===p)u.value=r2((+p.value||0)/PRN())})}
 const prRead=r=>{const o={usd:r2(+r.querySelector('[data-u]').value||0),php:Math.round(+r.querySelector('[data-p]').value||0)},k=r.querySelector('[data-lk]'); if(k)o.locked=k.getAttribute('aria-checked')==='true'; return o};
 function priceForm(kind,rows,hint,lockable){return (box,sec)=>{
+ if(kind==='upgrade')upSplit();
  box.innerHTML=prRate()+rows.map(([k,l,n])=>{const v=prGet(kind,k), sv=((CFGS.prices||{})[kind]||{})[k]; return prRow(k,l,n,v,lockable?(sv&&sv.locked!=null?!!sv.locked:!(v.usd>0)):null)}).join('')+prBar(hint);
  prSync(box);
  box.querySelector('[data-save]').onclick=()=>{const o={}; box.querySelectorAll('.prr').forEach(r=>o[r.dataset.pk]=prRead(r));
@@ -2340,7 +2342,7 @@ const SETS=[
  ['s-pr-packages','Package prices','i-gift','Price of the Personal Package. Its piece boosts are in Boost prices.',priceForm('packages',[['Personal Package','Personal Package','Weapon, Armor, Helm, Cape, Ground']],'Saved prices show in the shop the next time it loads.'),true],
  ['s-pr-maps','Map prices','i-map','Price of each map, the extra rooms and the clickable server message.',priceForm('maps',[['Custom Private Map','Custom Private Map','Base price (3 rooms)'],['Guild Headquarters','Guild Headquarters','Base price (3 rooms)'],['_room','Extra room','Price for each room added above 3'],['_msg','Clickable server message','Optional add-on']],'Saved prices show in the shop the next time it loads.'),true],
  ['s-pr-store','Store prices','i-coin','Price of each Store package (USD and PHP).',storePriceForm,true],
- ['s-up-classes','Class upgrade','i-shield','Price of upgrading a class to Tier SS, Tier P or Tier X. Use the Lock switch to close a tier so players cannot pick it. Press Save prices after.',withLock('class',priceForm('upgrade',[['Tier SS','Tier SS','Upgrade'],['Tier P','Tier P','Upgrade'],['Tier X','Tier X','Upgrade']],'Saved prices and locks show in the shop the next time it loads. A tier with no price is always closed.',true),'Custom Class'),true],
+ ['s-up-classes','Class upgrade','i-shield','Price of each class upgrade, by the tier the player has now. Use the Lock switch to close an upgrade so players cannot pick it. Press Save prices after.',withLock('class',priceForm('upgrade',[['Tier A → Tier S','Tier A → Tier S','Upgrade'],['Tier A → Tier SS','Tier A → Tier SS','Upgrade'],['Tier S → Tier SS','Tier S → Tier SS','Upgrade'],['Tier P','Tier P','Upgrade'],['Tier X','Tier X','Upgrade']],'Saved prices and locks show in the shop the next time it loads. A tier with no price is always closed.',true),'Custom Class'),true],
  ['s-up-pkg','Package upgrade','i-gift','Upgrade boosts for the Personal Package. Players pick how many % to add, starting from 0%. Set the boost % and the price of each step.',withLock('pkg',boostFormG(UBG),'Personal Package'),true],
  ['s-pr-boosts','Boost prices','i-chart','Add boosts 5% at a time and set the USD and PHP price of each one.',boostForm,true],
  ['s-promo','Welcome & sale','i-tag','The pop-up players see when they enter the shop, and the sale that goes with it.',promoForm,true],

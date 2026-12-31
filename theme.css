@@ -200,6 +200,7 @@ html[data-fest=newyear]{
   .paper{padding:20px 12px 20px;border-radius:6px}
   .panel.on{gap:10px}
   .dlg{padding:20px 14px}
+  #up .dlg{height:auto}
   .ny-town{height:240px}
   #vo{left:10px;right:10px;bottom:10px;width:auto;padding:15px!important}
   .fld input[type=range]{height:34px}
