@@ -2321,8 +2321,8 @@ function festForm(box,sec){
  draw();
 }
 /* Welcome pop-up + sale. One form for both, so the message and the shop prices always say the same thing. Saved as prices.promo. */
-const PM_DEF={on:true,pct:50,scope:'store',title:'Hello, Adventurer!',msg:'',ends:''};   // same as PROMO in index.html
-const PMF=[{k:'on',t:'switch',l:'Pop-up and sale ON',full:1},{k:'pct',t:'number',l:'Discount %'},{k:'scope',t:'select',l:'What is on sale',o:[['store','Store tab only'],['all','Whole shop'],['none','Nothing, message only']]},{k:'title',l:'Greeting',full:1},{k:'msg',l:'Message (leave empty for the ready-made one)',full:1,ph:'Our merchant has slashed the price of every item in the Store…'},{k:'ends',t:'date',l:'Last day, Server Time (optional)'}];
+const PM_DEF={on:true,pct:50,scope:'all',title:'Hello, Adventurer!',msg:'',ends:''};   // same as PROMO in index.html
+const PMF=[{k:'on',t:'switch',l:'Pop-up and sale ON',full:1},{k:'pct',t:'number',l:'Discount %'},{k:'scope',t:'select',l:'What is on sale',o:[['store','Store tab only'],['all','Whole shop'],['none','Nothing, message only']]},{k:'title',l:'Greeting',full:1},{k:'msg',l:'Message (leave empty for the ready-made one)',full:1,ph:'Our merchants have slashed every price in the shop…'},{k:'ends',t:'date',l:'Last day, Server Time (optional)'}];
 function promoForm(box,sec){
  box.innerHTML=`<div class="scard"><div class="fg">${PMF.map(f=>fld(f,{...PM_DEF,...((CFGS.prices||{}).promo||{})}[f.k])).join('')}</div></div>`+prBar('The discount is taken off the shop prices by itself. Do not lower the prices in Prices too.','Save sale');
  box.querySelector('[data-save]').onclick=()=>{const o=readForm(box,PMF);
