@@ -1,5 +1,5 @@
 /* theme.js - seasonal look of the shop pages (index, Login, pay, profile).
-   The Owner picks it in Staff Panel > Shop Settings > Site theme (saved as prices.site_theme).
+   The Owner picks it in Staff Panel > Shop > Site theme (saved as prices.site_theme).
    'newyear' = New Year festival, 'winter' = the snowy look. Styles are in theme.css. */
 (function(){
 const root=document.documentElement, DEF='newyear';

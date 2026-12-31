@@ -185,13 +185,8 @@ body.pov-staff .o-only,body.pov-staff .v-own{display:none!important}
 .pov .pt{display:block;font-weight:700;font-size:12.5px;color:var(--fg)}
 .pov small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
 .povbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:600;color:var(--a1);background:color-mix(in srgb,var(--a1) 12%,transparent);border:1px solid color-mix(in srgb,var(--a1) 40%,transparent)}
-@media(max-width:860px){.pov small{display:none}.pov{padding:4px 8px}}
 @media(max-width:860px){
   body{padding-left:0!important;padding-top:58px!important}
-  .side{right:0;bottom:auto;width:auto;height:58px;flex-direction:row;align-items:center;gap:10px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
-  .side .brand small{display:none}.side nav{flex-direction:row;gap:6px;align-items:center}
-  .side .grp>span{display:none}.side .nv{width:auto;white-space:nowrap;padding:8px 10px}
-  .side .who{flex-direction:row;align-items:center;margin-left:auto}.side .who b{display:none}
 }
 
 /* ---------- product options (same controls as the shop) ---------- */
@@ -301,7 +296,6 @@ body.pov-staff .o-only,body.pov-staff .v-own{display:none!important}
 .lgi .dot{margin:0;flex:0 0 9px}
 .lgi div{flex:1;min-width:0}.lgi b{display:block}.lgi small{color:var(--muted);font-size:11.5px}
 .lgi .lv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-@media(max-width:860px){.side .grp{flex-direction:row;align-items:center}}
 
 /* ---------- premium settings UI ---------- */
 .sb select:focus,.sb input:focus,.sb textarea:focus{outline:2px solid var(--a1);outline-offset:1px;border-color:transparent}
@@ -484,17 +478,41 @@ body.sb-dragging,body.sb-dragging *{cursor:grabbing!important}
 .side .sb-drag{opacity:.3}
 .side .sb-ghost{position:fixed;z-index:9999;margin:0;pointer-events:none;box-sizing:border-box;opacity:.96;background:var(--card2)!important;border:1px solid var(--a1)!important;border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--a1) 40%,transparent);transform:scale(1.03)}
 body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
-@media(max-width:860px){.side .sbedit{margin:0;flex:0 0 auto}.side .sbe span{display:none}}
 /* ---------- FIX: only the page list scrolls; Staff POV + Log out stay pinned ---------- */
 .side{overflow:hidden!important}
 .side .brand,.side .sbedit,.side .who{flex:0 0 auto}
 .side nav{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding-right:2px;scrollbar-width:thin}
 .side .who{padding-top:12px;border-top:1px solid var(--line);background:var(--card)}
+/* ---------- sidebar: groups open and close, page search, slide-in menu on phones ---------- */
+.side{gap:12px}.side nav{gap:6px}.side .grp{gap:2px}
+.side .nv{padding:8px 12px}
+.side .grp>span{display:flex;align-items:center;justify-content:space-between;min-height:32px;padding:0 8px;border-radius:8px;font-weight:700;cursor:pointer;user-select:none}
+.side .grp>span:hover{color:var(--fg);background:var(--card2)}
+.side .grp>span:focus-visible{outline:2px solid var(--a1);outline-offset:-2px}
+.side .grp>span::after{content:"";width:6px;height:6px;margin-right:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.side .grp.shut>span::after{transform:rotate(-45deg)}
+body:not(.sb-edit) .side .grp.shut>.nv,.side .grp.nohit,.side .nv.nohit{display:none!important}
+.side .sbedit{margin:0}.side .pov{padding:8px 12px}.side .pov small{display:none}
+.sbq{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--muted)}
+.sbq:focus-within{border-color:var(--a1)}
+.sbq svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sbq input{flex:1;min-width:0;height:36px;border:0;background:none;color:var(--fg);font:inherit;font-size:13px;outline:0;text-align:left}
+.sbnone{margin:0;padding:0 8px;font-size:12.5px;color:var(--muted)}
+.mtop,.mshade{display:none}
 @media(max-width:860px){
-  .side{overflow:hidden!important}
-  .side nav{overflow-x:auto;overflow-y:hidden;flex:1 1 auto;min-width:0;padding:0}
-  .side .who{flex:0 0 auto;border-top:0;padding-top:0;margin-left:0}
+  .mtop{position:fixed;inset:0 0 auto;z-index:48;display:flex;align-items:center;gap:10px;height:58px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--line)}
+  .mtop button{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:var(--card2);color:var(--fg)}
+  .mtop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .mtop b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mshade:not([hidden]){display:block;position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.5)}
+  .side{width:min(290px,86vw);z-index:99;transform:translateX(-102%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+  .side.open{transform:none;visibility:visible;transition-delay:0s}
+  .side .nv{min-height:42px}
+  .dock.dock{top:8px;bottom:auto;right:0;z-index:49}
+  .mtop{padding-right:150px}
+  .setpanel.setpanel{top:66px;bottom:auto}
 }
+@media(prefers-reduced-motion:reduce){.side,.side .grp>span::after{transition:none}}
 /* ---------- Pricing pages (owner only) ---------- */
 .prr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);margin-bottom:10px}
 .prr.bst{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}
@@ -551,7 +569,7 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
- <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3z"/></symbol>
+ <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l2 6.500L20.500 12 14 14.500 12 21l-2-6.500L3.500 12 10 9.500z"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 8l4 4 4-7 4 7 4-4-1.500 10h-13z"/></symbol><symbol id="i-gem" viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9zM3 9h18M9.500 9L12 20l2.500-11"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol><symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1"/></symbol><symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3z"/></symbol>
  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/></symbol>
  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/></symbol>
 </svg>
@@ -566,19 +584,21 @@ body:not(.sb-edit) .side .grp:not(:has(.nv)){display:none}
 .cus-sp{margin-top:18px}
 @media(max-width:640px){.cus-h{display:none}.cus-r{grid-template-columns:minmax(0,1fr) auto 40px}.cus-r .it{grid-column:1/2;grid-row:2}.cus-r .pn{grid-column:1/2}.cus-r .am{grid-row:1/3;grid-column:2}.cus-r .ibt{grid-row:1/3;grid-column:3}}
 </style>
+<header class="mtop"><button type="button" id="mMenu" aria-label="Open menu" aria-expanded="false" aria-controls="side"><svg><use href="#i-menu"/></svg></button><b id="mTitle">Dashboard</b></header>
+<div class="mshade" id="mShade" hidden></div>
 <aside class="side" id="side">
   <div class="brand">Lyrium AQ<small>Staff panel</small></div>
-  <div class="sbedit o-only"><button type="button" class="sbe" id="sbEdit" aria-pressed="false" title="Drag the pages and groups to put them where you want"><svg><use href="#i-grip"/></svg><span>Arrange sidebar</span></button><button type="button" class="sbe" id="sbReset" hidden title="Back to the default order">Reset</button></div>
+  <label class="sbq"><svg><use href="#i-find"/></svg><input type="search" id="sbQ" placeholder="Find a page" autocomplete="off" aria-label="Find a page"></label>
   <nav>
     <div class="grp"><span>Overview</span><button class="nv" data-v="dash" type="button"><svg><use href="#i-chart"/></svg>Dashboard</button></div>
     <div class="grp"><span>Players</span><button class="nv" data-v="p-list" type="button"><svg><use href="#i-users"/></svg>Player List</button><button class="nv" data-v="p-rank" type="button"><svg><use href="#i-trophy"/></svg>Rankings</button></div>
-    <div class="grp"><span>Payouts</span><button class="nv o-only" data-v="owner" type="button"><svg><use href="#i-wallet"/></svg>Owner</button><button class="nv" data-v="team" type="button"><svg><use href="#i-users"/></svg>Staff Team</button><button class="nv" data-v="s-custom" type="button"><svg><use href="#i-wallet"/></svg>Custom Clients</button><button class="nv" data-v="s-expenses" type="button"><svg><use href="#i-minus"/></svg>Staff Expenses</button></div>
-    <div class="grp"><span>Shop Settings</span><button class="nv o-only" data-v="s-theme" type="button"><svg><use href="#i-gift"/></svg>Site theme</button><button class="nv" data-v="s-rate" type="button"><svg><use href="#i-coin"/></svg>Exchange rate</button><button class="nv" data-v="s-staff" type="button"><svg><use href="#i-shield"/></svg>Staff Status</button><button class="nv" data-v="s-calendar" type="button"><svg><use href="#i-cal"/></svg>Calendar events</button><button class="nv" data-v="s-store" type="button"><svg><use href="#i-gift"/></svg>Store packages</button><button class="nv" data-v="s-membership" type="button"><svg><use href="#i-gift"/></svg>Membership packages</button></div>
-    <div class="grp o-only"><span>Pricing</span><button class="nv" data-v="s-pr-items" type="button"><svg><use href="#i-tag"/></svg>Item prices</button><button class="nv" data-v="s-pr-classes" type="button"><svg><use href="#i-shield"/></svg>Class prices</button><button class="nv" data-v="s-pr-packages" type="button"><svg><use href="#i-gift"/></svg>Package prices</button><button class="nv" data-v="s-pr-maps" type="button"><svg><use href="#i-map"/></svg>Map prices</button><button class="nv" data-v="s-pr-store" type="button"><svg><use href="#i-coin"/></svg>Store prices</button><button class="nv" data-v="s-pr-boosts" type="button"><svg><use href="#i-chart"/></svg>Boost prices</button><button class="nv" data-v="s-pr-entity" type="button"><svg><use href="#i-gift"/></svg>Entity prices</button></div>
-    <div class="grp o-only"><span>Upgrade</span><button class="nv" data-v="s-up-classes" type="button"><svg><use href="#i-shield"/></svg>Class upgrade</button><button class="nv" data-v="s-up-pkg" type="button"><svg><use href="#i-gift"/></svg>Package upgrade</button></div>
-    <div class="grp"><span>Support</span><button class="nv" data-v="s-suplogs" type="button"><svg><use href="#i-list"/></svg>Support Logs</button><button class="nv" data-v="s-support" type="button"><svg><use href="#i-users"/></svg>Support Access</button><button class="nv" data-v="s-rewards" type="button"><svg><use href="#i-coin"/></svg>Support Rewards</button><button class="nv" data-v="s-link" type="button"><svg><use href="#i-shield"/></svg>Support Link</button><button class="nv o-only" data-v="s-announce" type="button"><svg><use href="#i-alert"/></svg>Announcements</button><button class="nv o-only" data-v="live" type="button" title="Opens support.html with your Support Link key"><svg><use href="#i-map"/></svg>Open Support (live)</button></div>
-    <div class="grp o-only"><span>Payments</span><button class="nv" data-v="s-paylogs" type="button"><svg><use href="#i-coin"/></svg>Payment Logs</button><button class="nv" data-v="s-payqr" type="button"><svg><use href="#i-gift"/></svg>Payment QR</button></div>
+    <div class="grp"><span>Money</span><button class="nv o-only" data-v="owner" type="button"><svg><use href="#i-wallet"/></svg>Owner payout</button><button class="nv" data-v="team" type="button"><svg><use href="#i-users"/></svg>Staff payout</button><button class="nv" data-v="s-custom" type="button"><svg><use href="#i-users"/></svg>Custom Clients</button><button class="nv" data-v="s-expenses" type="button"><svg><use href="#i-minus"/></svg>Staff Expenses</button><button class="nv o-only" data-v="s-paylogs" type="button"><svg><use href="#i-receipt"/></svg>Payment Logs</button><button class="nv o-only" data-v="s-payqr" type="button"><svg><use href="#i-qr"/></svg>Payment QR</button><button class="nv" data-v="s-rate" type="button"><svg><use href="#i-coin"/></svg>Exchange rate</button></div>
+    <div class="grp"><span>Shop</span><button class="nv" data-v="s-staff" type="button"><svg><use href="#i-users"/></svg>Staff Status</button><button class="nv" data-v="s-calendar" type="button"><svg><use href="#i-cal"/></svg>Calendar events</button><button class="nv" data-v="s-store" type="button"><svg><use href="#i-bag"/></svg>Store packages</button><button class="nv" data-v="s-membership" type="button"><svg><use href="#i-crown"/></svg>Membership packages</button><button class="nv o-only" data-v="s-theme" type="button"><svg><use href="#i-spark"/></svg>Site theme</button></div>
+    <div class="grp o-only"><span>Prices</span><button class="nv" data-v="s-pr-items" type="button"><svg><use href="#i-tag"/></svg>Item prices</button><button class="nv" data-v="s-pr-classes" type="button"><svg><use href="#i-shield"/></svg>Class prices</button><button class="nv" data-v="s-pr-packages" type="button"><svg><use href="#i-gift"/></svg>Package prices</button><button class="nv" data-v="s-pr-maps" type="button"><svg><use href="#i-map"/></svg>Map prices</button><button class="nv" data-v="s-pr-store" type="button"><svg><use href="#i-bag"/></svg>Store prices</button><button class="nv" data-v="s-pr-boosts" type="button"><svg><use href="#i-chart"/></svg>Boost prices</button><button class="nv" data-v="s-pr-entity" type="button"><svg><use href="#i-gem"/></svg>Entity prices</button><button class="nv" data-v="s-up-classes" type="button"><svg><use href="#i-up"/></svg>Class upgrade</button><button class="nv" data-v="s-up-pkg" type="button"><svg><use href="#i-up"/></svg>Package upgrade</button></div>
+    <div class="grp"><span>Support</span><button class="nv" data-v="s-suplogs" type="button"><svg><use href="#i-list"/></svg>Support Logs</button><button class="nv" data-v="s-support" type="button"><svg><use href="#i-shield"/></svg>Support Access</button><button class="nv" data-v="s-rewards" type="button"><svg><use href="#i-trophy"/></svg>Support Rewards</button><button class="nv o-only" data-v="s-announce" type="button"><svg><use href="#i-alert"/></svg>Announcements</button><button class="nv" data-v="s-link" type="button"><svg><use href="#i-link"/></svg>Support Link</button><button class="nv o-only" data-v="live" type="button" title="Opens support.html with your Support Link key"><svg><use href="#i-open"/></svg>Open Support page</button></div>
   </nav>
+  <p class="sbnone" id="sbNone" hidden>No page with that name.</p>
+  <div class="sbedit o-only"><button type="button" class="sbe" id="sbEdit" aria-pressed="false" title="Drag the pages and groups to put them where you want"><svg><use href="#i-grip"/></svg><span>Arrange sidebar</span></button><button type="button" class="sbe" id="sbReset" hidden title="Back to the default order">Reset</button></div>
   <div class="who"><b id="who">…</b><button class="btn" id="logout" type="button">Log out</button></div>
 </aside>
 <div id="gate" role="status" aria-live="polite">
@@ -635,7 +655,7 @@ window.GL=(function(){
       <div class="meta"><span>Owner <b>Ekko</b></span><span class="chip">Staff Team</span><span>Sancty · Kaioken · Frost</span></div>
     </div>
     <div class="btns">
-      <input id="rate" type="hidden" value="60"><!-- fed by Shop Settings > Exchange rate (one rate for everything) -->
+      <input id="rate" type="hidden" value="60"><!-- fed by Money > Exchange rate (one rate for everything) -->
       <button class="btn main ibtn" id="printBtn" type="button" aria-label="Print receipt" title="Print receipt" aria-haspopup="dialog"><svg><use href="#i-print"/></svg></button>
     </div>
   </section>
@@ -850,7 +870,7 @@ window.GL=(function(){
     <div class="list" id="pyList"></div>
   </section>
 
-  <p class="foot" data-pg="pay">Prices are in USD from the shop, with ₱ converted at the Exchange rate (Shop Settings, auto-updates every 30 minutes). Personal Shop and Shared pool only count Paid/Done Order Logs in the date range set inside the Order Logs panel, using what the client actually paid (discounts included). Deductions are entered in ₱.</p>
+  <p class="foot" data-pg="pay">Prices are in USD from the shop, with ₱ converted at the Exchange rate (Money, auto-updates every 30 minutes). Personal Shop and Shared pool only count Paid/Done Order Logs in the date range set inside the Order Logs panel, using what the client actually paid (discounts included). Deductions are entered in ₱.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1668,7 +1688,7 @@ async function fetchRate(){
  return null;
 }
 /* ---- ONE exchange rate for everything ----
-   The only rate is Shop Settings > Exchange rate (CFGS.rate, saved for the whole shop).
+   The only rate is Money > Exchange rate (CFGS.rate, saved for the whole shop).
    Payout calculator, price pages, shop and calendar all read it. When it changes, everything updates.
    Auto: every 30 min the Owner's open panel fetches the live USD -> PHP rate and saves it; Staff panels re-read it. ---- */
 const RATE_EVERY=30*60*1000;
@@ -1747,7 +1767,7 @@ function setPage(v){
  if(v!==PAGE)SFX.swoosh(true);
  PAGE=v; if(v==='p-list'||v==='p-rank')loadPlayers(); if(v==='s-paylogs'&&typeof loadPayLogs==='function')loadPayLogs(); if(v==='s-suplogs'&&typeof loadSupLogs==='function')loadSupLogs(); if(v==='owner'||v==='team')setView(v);
  document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- showPage(v); window.scrollTo(0,0); if(v==='dash'){drawCharts();if(typeof loadActive==='function')loadActive();if(typeof loadStaffAct==='function'){beatStaff(true).then(loadStaffAct)}}
+ showPage(v); if(window.sideOn)sideOn(v); window.scrollTo(0,0); if(v==='dash'){drawCharts();if(typeof loadActive==='function')loadActive();if(typeof loadStaffAct==='function'){beatStaff(true).then(loadStaffAct)}}
 }
 var LEG=[['Ekko','Owner','--p-ekko'],['Sancty','Staff Team','--p-sancty'],['Kaioken','Staff Team','--p-kaioken'],['Frost','Staff Team','--p-frost'],['Syrax','Developer','--p-syrax'],['Ayatsuru','Founder','--p-ayatsuru'],['Server','Server','--p-server']];
 function drawLegend(v){
@@ -2274,11 +2294,11 @@ function entityForm(box,sec){
    o[k]={...v,max:m}}
   const all=JSON.parse(JSON.stringify(CFGS.prices||{})); all.entity=o; saveCfg('prices',all,sec)};
 }
-/* Store prices: edits usd + php of the packages made in Shop Settings > Store packages */
+/* Store prices: edits usd + php of the packages made in Shop > Store packages */
 function storePriceForm(box,sec){
  const cur=()=>(Array.isArray(CFGS.store)?CFGS.store:D_STORE).map(x=>({...x}));
  const row=x=>{const v=prNorm({usd:x.usd,php:x.php});return `<div class="prr" data-pk="${esc(x.id)}"><div class="of"><label>Package name<input type="text" data-n value="${esc(x.name)}"></label><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button type="button" class="sw2" data-rs role="switch" aria-checked="${x.reserve!==false}" aria-label="Reserve button open"><i></i></button><small>Reserve button open</small></div></div><label class="of">USD ($)<input type="number" min="0" step="any" data-u value="${v.usd}"></label><label class="of">PHP (₱)<input type="number" min="0" step="any" data-p value="${v.php}"></label></div>`};
- box.innerHTML=prRate()+(cur().map(row).join('')||'<p class="note">No store packages yet. Add one in Store packages first.</p>')+prBar('You can rename each package here. To add or delete packages, use Shop Settings › Store packages.');
+ box.innerHTML=prRate()+(cur().map(row).join('')||'<p class="note">No store packages yet. Add one in Store packages first.</p>')+prBar('You can rename each package here. To add or delete packages, use Shop › Store packages.');
  prSync(box);
  box.querySelector('[data-save]').onclick=async()=>{
   const n=cur(); let bad=false;
@@ -2565,7 +2585,7 @@ const SFX=(()=>{
  const DEF=snap();
  const canDrop=(el,g)=>!(g.classList.contains('o-only')&&!el.classList.contains('o-only'));   // Staff pages can never land in an owner-only group
  function apply(o){
-  if(!Array.isArray(o)||!o.length)o=DEF;
+  if(!Array.isArray(o)||!o.some(e=>e&&e.n==='Money'))o=DEF;   // layouts saved with the old groups are skipped
   const G={},I={};groups().forEach(g=>G[gName(g)]=g);nav.querySelectorAll('.nv').forEach(b=>I[b.dataset.v]=b);
   const sg=new Set(),si=new Set();
   o.forEach(e=>{const g=e&&G[e.n];if(!g||sg.has(e.n))return;sg.add(e.n);nav.appendChild(g);
@@ -2574,6 +2594,26 @@ const SFX=(()=>{
   Object.keys(G).forEach(n=>{if(!sg.has(n))nav.appendChild(G[n])});
  }
  window.applySideOrder=apply;
+ /* open / close a group; remembered in this browser. The group of the open page always opens. */
+ const CK='lyr-sbshut';let shut;try{shut=JSON.parse(localStorage.getItem(CK))}catch(e){}
+ if(!Array.isArray(shut))shut=['Shop','Prices','Support'];
+ const fold=(g,c,keep)=>{g.classList.toggle('shut',c);g.querySelector(':scope > span').setAttribute('aria-expanded',String(!c));if(keep){const n=gName(g);shut=shut.filter(x=>x!==n);if(c)shut.push(n);try{localStorage.setItem(CK,JSON.stringify(shut))}catch(e){}}};
+ groups().forEach(g=>{const s=g.querySelector(':scope > span');s.setAttribute('role','button');s.tabIndex=0;fold(g,shut.includes(gName(g)));
+  const t=()=>{if(!B.classList.contains('sb-edit'))fold(g,!g.classList.contains('shut'),true)};
+  s.addEventListener('click',t);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}})});
+ const q=document.getElementById('sbQ'),none=document.getElementById('sbNone');
+ q.oninput=()=>{const w=q.value.trim().toLowerCase();let hit=0;
+  groups().forEach(g=>{const gm=gName(g).toLowerCase().includes(w);let n=0;g.querySelectorAll('.nv').forEach(b=>{const ok=!w||gm||b.textContent.toLowerCase().includes(w);b.classList.toggle('nohit',!ok);if(ok&&!(B.classList.contains('pov-staff')&&b.classList.contains('o-only')))n++});g.classList.toggle('nohit',!!w&&!n);hit+=n;fold(g,w?false:shut.includes(gName(g))&&!g.querySelector('.nv.on'))});
+  none.hidden=!w||hit>0};
+ q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){e.stopPropagation();q.value='';q.oninput()}
+  if(e.key==='Enter'){const b=[...nav.querySelectorAll('.nv')].find(x=>x.offsetParent);if(q.value.trim()&&b)b.click()}});
+ /* phones: the sidebar slides in from the menu button */
+ const mm=document.getElementById('mMenu'),sh=document.getElementById('mShade');
+ const menu=o=>{side.classList.toggle('open',o);sh.hidden=!o;mm.setAttribute('aria-expanded',String(o))};
+ mm.onclick=()=>menu(true);sh.onclick=()=>{menu(false);mm.focus()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('open')){menu(false);mm.focus()}});
+ window.sideOn=v=>{const b=nav.querySelector(`.nv[data-v="${v}"]`);if(!b)return;document.getElementById('mTitle').textContent=b.textContent;
+  if(q.value){q.value='';q.oninput()}fold(b.parentElement,false);menu(false);if(b.scrollIntoView)b.scrollIntoView({block:'nearest'})};
  try{const s=JSON.parse(localStorage.getItem(LSK)||'null');if(s)apply(s)}catch(e){}
  let saveT=0;
  const save=async(o,silent)=>{o=o||snap();try{localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}

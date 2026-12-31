@@ -693,7 +693,7 @@ body.pov-player #lyrNav a.l[href="staff.html"]{display:none}
    • Staff locks:  needs:'Maps'  -> locked unless the list has that category
                    deny:[...]    -> locked if the list has any of these categories
    ===================================================================== */
-/* Rate / discount / staff rules / store packages are now edited in the Staff Panel (Shop Settings).
+/* Rate / discount / staff rules / store packages are now edited in the Staff Panel (Shop and Money).
    The values below are only the fallback if nothing has been saved there yet. */
 window.LYR_ACC={username:'',discord:'',level:1};   // filled from the logged-in profile (name, Discord name)
 const CFG=(()=>{try{return JSON.parse(localStorage.getItem('lyr-cfg'))||{}}catch(e){return{}}})();
@@ -2123,7 +2123,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCfg()
 <script>
 /* =====================================================================
    VIEWS (Shop + Calendar in ONE page)  +  RELEASE CALENDAR
-   - Calendar events: edit them in the Staff Panel (Shop Settings > Calendar events).
+   - Calendar events: edit them in the Staff Panel (Shop > Calendar events).
      DEF_EVENTS below is only the fallback when nothing is saved there yet.
    - #calendar in the address opens the calendar; no hash = the shop.
    ===================================================================== */
