@@ -76,6 +76,8 @@ html[data-fest=newyear]{
  .btn:active:not(:disabled){transform:translateY(2px) scale(.98);transition-duration:.06s}
  .btn.gold.gold.gold,.btn.upg.upg:not(.dis):not(#cl):not(#lgX):not(#rvX){background:linear-gradient(180deg,#fff0cf,#e6c27c 50%,#b98f47)!important;color:#241804;text-shadow:none;animation:none}
  .btn.dis.dis.dis{background:linear-gradient(180deg,#7580f3,#4a55c9)!important}
+ #wel .btn:not(.gold){background:var(--ink3)!important;color:var(--brass2)}
+ .saleb{background:var(--ember);border-radius:0 5px 0 8px}
  #prev,#next,#back,#cvPrev,#cvNext,.dh .btn:not(:where(#cl,#rvX,#lgX)){background:var(--ink3)!important;color:var(--brass2)}
  #cl,#rvX,#lgX{background:var(--ink3);border:1px solid var(--brass);border-radius:4px;box-shadow:none;width:44px;height:44px;flex-basis:44px;transition:background .2s,transform .3s var(--out)}
  #cl:hover,#rvX:hover,#lgX:hover{background:var(--ember);transform:rotate(90deg)}
