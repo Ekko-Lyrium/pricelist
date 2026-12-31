@@ -1275,7 +1275,7 @@ function renderOrders(){
   const d=document.createElement('div');d.className='o '+o.status;
   d.innerHTML=`<div class="top"><span>#${o.id} · ${flag(o.country)}${esc(o.player_name)}</span><span>${both(+o.total_usd)}</span></div>
    <small>${new Date(o.created_at).toLocaleString()}${isOwner()?` · ${esc(o.payment||'-')} · Staff: ${esc(o.staff_choice||'-')}${o.discount_pct?` · ${o.discount_pct}% off`:''}`:''}</small>
-   <ul>${(o.order_items||[]).map(i=>`<li>${esc(i.name)} — $${(+i.line_usd).toFixed(2)}${i.boost_label?` <small>(${esc(i.boost_label)} +$${(+i.boost_usd).toFixed(2)})</small>`:''}${(i.options||[]).filter(x=>/^Entity slots/.test(x.t)).map(x=>` <small>(${esc(x.t)} +$${(+x.usd).toFixed(2)})</small>`).join('')}</li>`).join('')}</ul>
+   <ul>${(o.order_items||[]).map(i=>`<li>${esc(i.name)} — $${(+i.line_usd).toFixed(2)}${i.boost_label?` <small>(${esc(i.boost_label)} +$${(+i.boost_usd).toFixed(2)})</small>`:''}${(i.options||[]).filter(x=>/^(Add Entity|Entity slots)/.test(x.t)).map(x=>` <small>(${esc(x.t)} +$${(+x.usd).toFixed(2)})</small>`).join('')}</li>`).join('')}</ul>
    ${isOwner()?`<div class="acts"><select data-id="${o.id}"><option value="new">New</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select><button class="btn" data-del="${o.id}" type="button">Delete</button></div>`:''}`;
   const sl=d.querySelector('select'); if(sl)sl.value=o.status;
   $('#oList').append(d);
@@ -2260,17 +2260,17 @@ const boostFormG=(G)=>(box,sec)=>{
  });
 };
 const boostForm=boostFormG(BG);
-/* Entity slots: price of ONE slot + how many slots a player can add. No price or 0 slots = hidden in the shop. */
+/* Entity: price of ONE slot + how many slots a player can add. 1 slot = checkbox, 2 or more = slider, 0 = hidden in the shop. */
+const ENT_DEF={usd:10,max:1};   // same as ENTITY_DEF in index.html
 const ENT=[['item','Item entity','Custom Pet · Weapon · Ground · Cape · Helm'],['pkg','Package entity','The Personal Package']];
 function entityForm(box,sec){
- const E=(CFGS.prices||{}).entity||{};
- box.innerHTML=prRate()+ENT.map(([k,t,n])=>`<div class="scard" style="--rc:var(--a1)"><div class="hd"><div><b>${t}</b><small>${n}</small></div></div>${prRow(k,'Price per slot','Each added slot costs this much',prNorm(E[k]))}<label class="of">Max entity slots<input type="number" min="0" max="20" step="1" data-mx="${k}" value="${Math.floor(+(E[k]||{}).max||0)||''}" placeholder="0 = hidden"></label></div>`).join('')+prBar('The slider shows in the shop only when it has a price and at least 1 slot.');
+ const E={item:ENT_DEF,pkg:ENT_DEF,...((CFGS.prices||{}).entity||{})};
+ box.innerHTML=prRate()+ENT.map(([k,t,n])=>`<div class="scard" style="--rc:var(--a1)"><div class="hd"><div><b>${t}</b><small>${n}</small></div></div>${prRow(k,'Price per slot','Each added slot costs this much',prNorm(E[k]))}<label class="of">Max entity slots<input type="number" min="0" max="20" step="1" data-mx="${k}" value="${Math.floor(+E[k].max||0)}"></label></div>`).join('')+prBar('1 slot = players check or uncheck it. 2 or more = a slider. 0 = hidden in the shop.');
  prSync(box);
  box.querySelector('[data-save]').onclick=()=>{const o={};
   for(const [k,t] of ENT){const v=prRead(box.querySelector(`[data-pk="${k}"]`)), m=Math.floor(+box.querySelector(`[data-mx="${k}"]`).value||0);
    if(m<0||m>20)return toast(t+': max slots must be 0 to 20.');
    if(m>0&&!(v.usd>0))return toast(t+': set a price per slot first.');
-   if(v.usd>0&&m<1)return toast(t+': set the max entity slots first.');
    o[k]={...v,max:m}}
   const all=JSON.parse(JSON.stringify(CFGS.prices||{})); all.entity=o; saveCfg('prices',all,sec)};
 }
