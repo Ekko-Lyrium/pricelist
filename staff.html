@@ -1890,20 +1890,21 @@ function rateForm(box,sec){
 /* ---- Discounts + Staff access (one page) ---- */
 const DF=[{k:'active',t:'switch',l:'Discount'},{k:'pct',t:'number',l:'Default discount %'},{k:'name',l:'Offer name (shown to buyers + receipt)',full:1},{k:'reason',l:'Event / reason (e.g. Christmas, Anniversary)',full:1},{k:'ends',t:'date',l:'Ends on (optional)'}];
 const autoSub=a=>a.length>=4?'All orders':a.length?a.join(' · ')+' only':'No orders';
+/* The offer and staff discounts are hidden: the shop no longer takes them off in Listed Items (ORDER_DISC in index.html). Their saved values are kept. */
 function staffForm(box,sec){
  const d={...D_DISC,...CFGS.discount}, R=CFGS.staff_rules||{}, OWN=isOwner();
   const SW=R.SWF||{};
-  const swfCard=()=>`<div class="scard swf" style="--rc:var(--p-ayatsuru)"><div class="hd"><div class="av2">S</div><div><b>I already have a .swf file</b><small>Own discount, separate from the staff discounts</small></div></div><div class="srowh"><div class="fx"><label>Discount</label><button type="button" class="sw2" role="switch" data-k="sdisc" aria-checked="${!!SW.disc}"><i></i></button></div><div class="fx"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="spct" value="${SW.pct==null?'':SW.pct}" placeholder="${d.pct} (default)"></div></div></div>`;
+  const swfCard=()=>`<div class="scard swf" style="display:none;--rc:var(--p-ayatsuru)"><div class="hd"><div class="av2">S</div><div><b>I already have a .swf file</b><small>Own discount, separate from the staff discounts</small></div></div><div class="srowh"><div class="fx"><label>Discount</label><button type="button" class="sw2" role="switch" data-k="sdisc" aria-checked="${!!SW.disc}"><i></i></button></div><div class="fx"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="spct" value="${SW.pct==null?'':SW.pct}" placeholder="${d.pct} (default)"></div></div></div>`;
   const card=n=>{const r={...D_STAFF[n],...R[n]};
   const sw=(k,on)=>`<button type="button" class="sw2" role="switch" data-k="${k}" aria-checked="${on}"><i></i></button>`;
   return `<div class="scard" data-n="${n}" style="--rc:var(--p-${n.toLowerCase()})"><div class="hd"><div class="av2">${n[0]}</div><div><b>${n}</b><small class="auto"></small></div></div>
   <div class="srowh">
    <div class="fx"><label>Availability</label>${sw('avail',!r.off)}</div>
-   ${OWN?`<div class="fx"><label>Discount</label>${sw('disc',!!r.disc)}</div>
-   <div class="fx"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="pct" value="${r.pct==null?'':r.pct}" placeholder="${d.pct} (default)"></div>`:''}
+   ${OWN?`<div class="fx" style="display:none"><label>Discount</label>${sw('disc',!!r.disc)}</div>
+   <div class="fx" style="display:none"><label>Discount %</label><input type="number" min="0" max="90" step="any" data-k="pct" value="${r.pct==null?'':r.pct}" placeholder="${d.pct} (default)"></div>`:''}
   </div>
   <div class="alw"><label>Allowed orders</label><div class="dchs">${CAT4.map(c=>`<button type="button" class="dch" data-c="${c}" aria-pressed="${(r.allow||CAT4).includes(c)}"><i></i>${c}</button>`).join('')}</div></div></div>`};
- box.innerHTML=(OWN?`<div class="offer"><div class="top"><div><b>Offer</b><div class="note" style="margin:2px 0 0">Applies to every staff whose discount is ON.</div></div></div><div class="fg">${DF.map(f=>fld(f,d[f.k])).join('')}</div></div>`:'')+SNAMES.map(card).join('')+(OWN?swfCard():'')+`<div class="sbar"><span class="note" style="margin:0 auto 0 0">Subtitles and “locked” labels in the shop are made automatically.</span><button class="pbtn" data-save type="button">${mi('i-save')}Save changes</button></div>`;
+ box.innerHTML=(OWN?`<div class="offer" style="display:none"><div class="top"><div><b>Offer</b><div class="note" style="margin:2px 0 0">Applies to every staff whose discount is ON.</div></div></div><div class="fg">${DF.map(f=>fld(f,d[f.k])).join('')}</div></div>`:'')+SNAMES.map(card).join('')+(OWN?swfCard():'')+`<div class="sbar"><span class="note" style="margin:0 auto 0 0">Subtitles and “locked” labels in the shop are made automatically.</span><button class="pbtn" data-save type="button">${mi('i-save')}Save changes</button></div>`;
  const read=row=>({off:row.querySelector('[data-k=avail]').getAttribute('aria-checked')!=='true',disc:OWN?row.querySelector('[data-k=disc]').getAttribute('aria-checked')==='true':!!({...D_STAFF[row.dataset.n],...R[row.dataset.n]}).disc,pct:OWN?(row.querySelector('[data-k=pct]').value===''?null:Math.min(90,Math.max(0,+row.querySelector('[data-k=pct]').value||0))):({...D_STAFF[row.dataset.n],...R[row.dataset.n]}).pct,allow:[...row.querySelectorAll('.dch[aria-pressed=true]')].map(x=>x.dataset.c)});
  const upd=row=>{const r=read(row); row.classList.toggle('off',r.off);
   row.querySelector('.auto').textContent=r.off?'Not available':autoSub(r.allow);
@@ -2323,7 +2324,7 @@ function festForm(box,sec){
 const PM_DEF={on:true,pct:50,scope:'store',title:'Hello, Adventurer!',msg:'',ends:''};   // same as PROMO in index.html
 const PMF=[{k:'on',t:'switch',l:'Pop-up and sale ON',full:1},{k:'pct',t:'number',l:'Discount %'},{k:'scope',t:'select',l:'What is on sale',o:[['store','Store tab only'],['all','Whole shop'],['none','Nothing, message only']]},{k:'title',l:'Greeting',full:1},{k:'msg',l:'Message (leave empty for the ready-made one)',full:1,ph:'Our merchant has slashed the price of every item in the Store…'},{k:'ends',t:'date',l:'Last day, Server Time (optional)'}];
 function promoForm(box,sec){
- box.innerHTML=`<div class="scard"><div class="fg">${PMF.map(f=>fld(f,{...PM_DEF,...((CFGS.prices||{}).promo||{})}[f.k])).join('')}</div></div>`+prBar('The discount is taken off the shop prices by itself. Do not lower the prices in Prices too. A staff discount still comes off on top for a Whole shop sale.','Save sale');
+ box.innerHTML=`<div class="scard"><div class="fg">${PMF.map(f=>fld(f,{...PM_DEF,...((CFGS.prices||{}).promo||{})}[f.k])).join('')}</div></div>`+prBar('The discount is taken off the shop prices by itself. Do not lower the prices in Prices too.','Save sale');
  box.querySelector('[data-save]').onclick=()=>{const o=readForm(box,PMF);
   if(o.pct<0||o.pct>90)return toast('Discount must be 0 to 90%.');
   o.pct=Math.round(o.pct);const all=JSON.parse(JSON.stringify(CFGS.prices||{}));all.promo=o;saveCfg('prices',all,sec)};
@@ -2341,7 +2342,7 @@ const SETS=[
  ['s-promo','Welcome & sale','i-tag','The pop-up players see when they enter the shop, and the sale that goes with it.',promoForm,true],
  ['s-theme','Site theme','i-gift','The look of the shop, calendar, login and payment pages. Pick one and save.',festForm,true],
  ['s-rate','Exchange rate','i-coin','The one rate for the whole panel and the shop. Every USD price turns into pesos with it. Auto-updates every 30 minutes.',rateForm],
- ['s-staff','Staff Status','i-shield','Set the offer, then customize each staff: availability, their own discount %, and which orders they can take.',staffForm],
+ ['s-staff','Staff Status','i-shield','Set each staff’s availability and which orders they can take. Sales are in Welcome & sale.',staffForm],
  ['s-suplogs','Support Logs','i-list','Every Time IN / Time OUT from the Support Team. Read only. Tap a log to see its details and proof photos.',supLogsForm],
  ['s-support','Support Access','i-shield','Everyone starts as Support. Support: time in / out only. Support Director: view, approve and report. Owner: full access, including deleting logs and accounts.',supportForm,false],
  ['s-rewards','Support Rewards','i-coin','Coins per hour and the monthly IODA tokens that Support members earn in support.html.',rewardsForm,false],
@@ -2360,7 +2361,7 @@ function buildSettings(warn,only){
   if(only&&!only(id))return;
   let sec=wrap.querySelector(`[data-sp="${id}"]`); if(sec)sec.remove();
   if(ownerOnly&&ROLE!=='owner')return;
-  if(id==='s-staff'&&!isOwner())note='Set each staff’s availability and which orders they can take. Discount settings are Owner only.';
+  if(id==='s-staff'&&!isOwner())note='Set each staff’s availability and which orders they can take.';
   sec=document.createElement('section'); sec.className='card sb'+(ownerOnly?' o-only':''); sec.dataset.pg='set'; sec.dataset.sp=id;
   sec.innerHTML=`<div class="ch"><div class="ic"><svg><use href="#${ic}"/></svg></div><h2>${t}</h2></div><p class="note">${note}</p><div class="body"></div><div class="sm">${esc(warn)}</div>`;
   wrap.append(sec); fn(sec.querySelector('.body'),sec);

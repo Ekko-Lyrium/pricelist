@@ -36,6 +36,7 @@ html[data-fest=newyear]{
   background:var(--stud) left 5px top 5px/20px no-repeat,var(--stud) right 5px top 5px/20px no-repeat,var(--stud) left 5px bottom 5px/20px no-repeat,var(--stud) right 5px bottom 5px/20px no-repeat,linear-gradient(180deg,#17224c,#0b1230);
   box-shadow:0 0 0 1px #050918,inset 0 0 0 4px #0b1230,inset 0 0 0 5px #6f5c37,0 24px 60px #03061acc}
  .dlg{background-color:#0f1838;padding:26px 24px 22px}
+ #ov .dlg,#rv .dlg{background-position:left 5px top 5px,right 20px top 5px,left 5px bottom 5px,right 20px bottom 5px,0 0}
  .ov{background:#050918c9;backdrop-filter:blur(6px)}
  .ov#lg{background:#05091866;backdrop-filter:none}
  .paper h1,.dh h2,#nt h2,#pb h3,#lg .brand h2{background:none;color:var(--brass2);filter:none;-webkit-text-fill-color:currentColor;text-shadow:0 2px 0 #050918}
