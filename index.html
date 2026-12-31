@@ -786,8 +786,7 @@ const _bl = (arr,list)=>{ if(!Array.isArray(list))return; arr.length=0; arr.push
 /* ---- UPGRADE (Classes + Personal Package). Prices come from Staff Panel > Upgrade. ---- */
 const _UP=PR.upgrade||{}, UP_W=BOOST_PKG_WEAPON.map(x=>({...x})), UP_P=BOOST_PKG.map(x=>({...x}));
 _bl(UP_W,(PR.boosts||{}).upw); _bl(UP_P,(PR.boosts||{}).upp);
-if(_UP['Tier SS']&&!_UP['Tier S → Tier SS'])_UP['Tier S → Tier SS']=_UP['Tier SS'];   // price + lock saved before the upgrade was split by starting tier
-const UPG_TIERS=[['Tier A → Tier S',9.99],['Tier A → Tier SS',21.99],['Tier S → Tier SS',12.99],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); if((_UP[l]||{}).locked)o.locked=true; return o});   // each tier has its own lock (Staff Panel > Class upgrade)
+const UPG_TIERS=[['Tier A → Tier S',8.99],['Tier A → Tier SS',11.99],['Tier S → Tier SS',3.99],['Tier P',14.99,900],['Tier X',19.99,1200]].map(([l,u,p])=>{const o={l}; ap(o,_UP[l]||{usd:u,php:p}); if((_UP[l]||{}).locked)o.locked=true; return o});   // each tier has its own lock (Staff Panel > Class upgrade)
 if(PR.boosts){ _bl(BOOST_ITEM,PR.boosts.item); _bl(BOOST_PKG,PR.boosts.pkg); _bl(BOOST_PKG_WEAPON,PR.boosts.weapon); }
 const _rm=(PR.maps||{})._room, _mg=(PR.maps||{})._msg;
 const _roomTxt=(_rm&&(+_rm.usd>0||+_rm.php>0))?'Extra room: +$'+(+_rm.usd||(+_rm.php/RATE)).toFixed(2)+' | ₱'+Math.round(+_rm.php||(+_rm.usd*RATE)):'Extra room: +$0.83 | ₱50';
