@@ -1274,12 +1274,17 @@ function setPov(on){
 })();
 $('#logout').onclick=()=>LYR.logout();
 
-async function loadOrders(){
+let orderRequest=0;
+async function loadOrders(quiet=false){
+ const request=++orderRequest;
+ if(quiet!==true)
  $('#oList').innerHTML='<p class="note">Loading…</p>';
  const iso=(v,end)=>v?new Date(v+(end?'T23:59:59':'T00:00:00')).toISOString():null;
  const st=$('#oStat').value, sts=st==='active'?['new','done']:(st==='all'?null:[st]);
  const q=sb.rpc('list_orders',{p_from:iso($('#oFrom').value),p_to:iso($('#oTo').value,true),p_status:sts});
  const {data,error}=await q;
+ if(request!==orderRequest)return;
+ if(quiet===true&&!error&&JSON.stringify(ORD)===JSON.stringify(data||[])&&!$('#oList .note'))return;
  if(error){$('#oList').innerHTML='<p class="note">Could not load orders: '+esc(error.message)+'</p>';return}
  ORD=data||[]; renderOrders();
 }
@@ -1759,6 +1764,9 @@ function startRateTimers(){
    PAGES (sidebar) + DASHBOARD LEGEND
    ===================================================================== */
 let PAGE='dash';
+setInterval(()=>{
+ if(PAGE==='owner'&&ROLE==='owner'&&!document.hidden&&!$('#oList').contains(document.activeElement))loadOrders(true);
+},15000);
 function showPage(v){
  document.querySelectorAll('[data-pg]').forEach(e=>{const g=e.dataset.pg;
   e.hidden=!(g==='dash'?v==='dash':g==='pay'?(v==='owner'||v==='team'):g==='set'?e.dataset.sp===v:true)});
@@ -1767,7 +1775,7 @@ function setPage(v){
  if(v!==PAGE)SFX.swoosh(true);
  PAGE=v; if(v==='p-list'||v==='p-rank')loadPlayers(); if(v==='s-paylogs'&&typeof loadPayLogs==='function')loadPayLogs(); if(v==='s-suplogs'&&typeof loadSupLogs==='function')loadSupLogs(); if(v==='owner'||v==='team')setView(v);
  document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- showPage(v); if(window.sideOn)sideOn(v); window.scrollTo(0,0); if(v==='dash'){drawCharts();if(typeof loadActive==='function')loadActive();if(typeof loadStaffAct==='function'){beatStaff(true).then(loadStaffAct)}}
+ showPage(v); if(v==='owner'&&ROLE==='owner')loadOrders(); if(window.sideOn)sideOn(v); window.scrollTo(0,0); if(v==='dash'){drawCharts();if(typeof loadActive==='function')loadActive();if(typeof loadStaffAct==='function'){beatStaff(true).then(loadStaffAct)}}
 }
 var LEG=[['Ekko','Owner','--p-ekko'],['Sancty','Staff Team','--p-sancty'],['Kaioken','Staff Team','--p-kaioken'],['Frost','Staff Team','--p-frost'],['Syrax','Developer','--p-syrax'],['Ayatsuru','Founder','--p-ayatsuru'],['Server','Server','--p-server']];
 function drawLegend(v){

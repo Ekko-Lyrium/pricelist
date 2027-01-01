@@ -1513,9 +1513,9 @@ function pngReminder(btnSel){
  o.querySelector('[data-dl]').onclick=()=>{close();const b=$(btnSel);b&&b.click()};
  document.body.append(o);o.querySelector('[data-dl]').focus();
 }
-$('#copy').onclick=()=>{
+$('#copy').onclick=async()=>{
  if(!validate())return;
- saveOrder();
+ if(!await confirmShopOrder())return;
  const txt=fmtText(),done=()=>(toast('Copied! Now create a ticket on Discord and paste it there.',true),pngReminder('#rcpt'),$('#lTik').classList.remove('pulse'),void $('#lTik').offsetWidth,$('#lTik').classList.add('pulse'));
  const fb=()=>{const f=$('#fmt');f.value=txt;f.select();try{document.execCommand('copy');done()}catch(e){toast('Press Ctrl+C to copy the selected text.')}};
  navigator.clipboard?navigator.clipboard.writeText(txt).then(done,fb):fb();
@@ -1738,7 +1738,7 @@ function stitchPNG(pages){
 }
 $('#rcpt').onclick=async()=>{
  if(!validate())return;
- saveOrder();
+ if(!await confirmShopOrder())return;
  const btn=$('#rcpt');btn.disabled=true;
  try{
   const cv=stitchPNG(await buildReceipt());
@@ -1820,8 +1820,23 @@ let COUNTRY='';
  try{const j=await (await fetch('https://api.country.is/')).json(); if(/^[A-Z]{2}$/.test(j.country))COUNTRY=j.country}catch(e){}
  if(!COUNTRY){const m=(navigator.language||'').match(/-([A-Za-z]{2})$/); if(m)COUNTRY=m[1].toUpperCase()}
 })();
+let submittingOrder=false;
+async function confirmShopOrder(){
+ if(submittingOrder)return false;
+ submittingOrder=true;
+ try{
+  const key=fmtText();
+  await saveOrder();
+  if(key!==fmtText()){toast('Order saved, but your cart changed. Check My Records before continuing.');return false}
+  return true;
+ }catch(e){
+  console.warn('Order confirmation failed:',e);
+  toast('Order not confirmed. Check with staff before retrying.');
+  return false;
+ }finally{submittingOrder=false}
+}
 async function saveOrder(){
- if(!sb||!cart.length)return;
+ if(!sb||!cart.length)throw Error('Shop unavailable');
  const key=fmtText(); if(key===savedKey)return;            // no duplicates if they click twice
  const sub=tot(cart.map(lineTot)), d=discOf(), fin=net(sub,d), r2=n=>Math.round(n*100)/100;
  const items=cart.map(l=>{
@@ -1835,10 +1850,9 @@ async function saveOrder(){
   subtotal_usd:r2(sub.usd),total_usd:r2(fin.usd),total_php:Math.round(fin.php),rate:RATE,
   boost_usd:r2(items.reduce((a,i)=>a+i.boost_usd,0)),theme:themeTxt(),refs:[$('#rf').value.trim(),...refUrls()].filter(Boolean).join('\n'),
   files_provided:!!S.files,items};
- try{
-  const {error}=await sb.rpc('submit_order',{p:payload});
-  if(error)throw error; savedKey=key;
- }catch(e){console.warn('Order not saved:',e)}
+ const {data,error}=await sb.rpc('submit_order',{p:payload});
+ if(error||data==null)throw error||Error('Missing order confirmation');
+ savedKey=key;
 }
 
 /* ---- print log: every time Print Receipt (PNG) is used, the current View Order list is recorded.
