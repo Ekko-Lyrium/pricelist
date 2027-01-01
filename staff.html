@@ -698,10 +698,10 @@ window.GL=(function(){
     </div>
 
     <section class="pane" id="paneLogs">
-      <p class="note" id="plNote">Every time a client presses “Print Receipt (PNG)”, their View Order list is logged here with their Player Name. Press Approve, then Paid/Done once it is delivered, and the items are recorded in Personal Shop / Shared pool automatically. Cancel (or leave it pending / approved) and they are not counted.</p>
+      <p class="note" id="plNote">Copy List Format and Print Receipt (PNG) save the order here. Use Last 30 days to include earlier orders. Press Approve, then Paid/Done once it is delivered, and the items are recorded in Personal Shop / Shared pool automatically. Cancel (or leave it pending / approved) and they are not counted.</p>
       <div class="filters">
         <label>Status<select id="plStat"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="done">Paid/Done</option><option value="cancelled">Cancelled</option></select></label>
-        <button class="btn" id="plRefresh" type="button">Refresh</button>
+        <button class="btn" id="plRefresh" type="button">Refresh</button> <button class="btn" id="recentLogs" type="button">Last 30 days</button>
         <span class="tag" id="plTag" style="margin-left:auto;font-size:12px;font-weight:600;color:var(--a1)">0 logs</span>
       </div>
       <div class="ccs" id="plCc"></div>
@@ -1443,6 +1443,7 @@ function rkRender(){
 function initLogs(){
  const t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
  $('#plFrom').value=iso(f);$('#plTo').value=iso(t);
+ $('#recentLogs').onclick=()=>{const end=new Date(),start=new Date(end);start.setDate(start.getDate()-29);$('#plFrom').value=iso(start);$('#plTo').value=iso(end);$('#plStat').value='all';loadLogs()};
  window.PLNOTE0=$('#plNote').textContent; applyLim();
  $('#plStat').onchange=renderLogs;$('#rsStat').onchange=renderRes;$('#plRefresh').onclick=()=>loadLogs();$('#rsRefresh').onclick=()=>loadRes();['#plFrom','#plTo'].forEach(x=>$(x).addEventListener('change',loadLogs));
  loadLogs();
@@ -1470,7 +1471,7 @@ function renderLogs(){
  });
  $('#plTag').textContent=shown.length+' log'+(shown.length===1?'':'s'); $('#plCc').innerHTML=ccChips(shown,x=>x.l.country);
  const pend=LOGS.filter(l=>(l.status||'pending')==='pending'&&(l.items||[]).some(i=>own||POOL_CATS.includes(i.category))).length; setBadge('bgLogs',lim()?shown.filter(x=>x.st==='approved').length:pend); $('#tgLogs').textContent=shown.length;
- list.innerHTML=shown.length?'':'<p class="note">No order logs in this range.</p>';
+ list.innerHTML=shown.length?'':'<p class="note">No matching logs. Try Last 30 days to include earlier orders.</p>';
  shown.forEach(({l,its,st})=>{
   const f=1-(+l.discount_pct||0)/100, pool=its.filter(i=>POOL_CATS.includes(i.category)).reduce((a,i)=>a+ +i.line_usd,0);
   const amount=own&&l.total_usd!=null?+l.total_usd:pool*f;
@@ -1661,7 +1662,7 @@ function toast(m,ok){
  new MutationObserver(()=>{const t=m.textContent.trim(); if(t)toast(t,/downloaded|saved|✓/i.test(t)&&!/fail|could not/i.test(t))}).observe(m,{childList:true,characterData:true,subtree:true});
 })();
 /* live refresh: Staff access (and the Owner's Staff POV) re-read the logs every 15s so Approved / Paid/Done changes show up by themselves */
-setInterval(()=>{ if(document.hidden||typeof sb==='undefined'||!sb||PAGE==='s-paylogs')return; if(ROLE!=='owner'||POV){loadLogs(true);loadHistory();pullCustom()} },15000);
+setInterval(()=>{ if(document.hidden||typeof sb==='undefined'||!sb||PAGE==='s-paylogs')return; if(ROLE==='owner'&&!POV&&$('#plRefresh').getClientRects().length)loadLogs(true); if(ROLE!=='owner'||POV){loadLogs(true);loadHistory();pullCustom()} },15000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&sb&&(ROLE!=='owner'||POV)){loadLogs(true);loadHistory();pullCustom()} });
 
 /* ---------- confirm modal (replaces the browser's plain confirm box) ---------- */
